@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import { paramsSerializer } from '../../src/utils/paramsSerializer.js';
+
+describe('paramsSerializer', () => {
+  it('returns undefined for undefined params', () => {
+    expect(paramsSerializer(undefined)).toBeUndefined();
+  });
+
+  it('returns string params as-is', () => {
+    expect(paramsSerializer('foo=bar')).toBe('foo=bar');
+  });
+
+  it('strips a leading question mark from string params', () => {
+    expect(paramsSerializer('?foo=bar')).toBe('foo=bar');
+    expect(paramsSerializer('?')).toBe('');
+  });
+
+  it('returns URLSearchParams toString', () => {
+    const usp = new URLSearchParams({ a: '1', b: '2' });
+    expect(paramsSerializer(usp)).toBe('a=1&b=2');
+  });
+
+  it('serializes objects as query string', () => {
+    expect(paramsSerializer({ foo: 'bar' })).toBe('foo=bar');
+    expect(paramsSerializer({ a: '1', b: '2' })).toBe('a=1&b=2');
+  });
+
+  it('serializes Iterable as repeated keys', () => {
+    expect(
+      paramsSerializer([
+        ['key', 'a'],
+        ['key', 'b'],
+      ]),
+    ).toBe('key=a&key=b');
+  });
+
+  it('returns empty string for empty object', () => {
+    expect(paramsSerializer({})).toBe('');
+  });
+
+  it('URL-encodes keys and values', () => {
+    expect(paramsSerializer({ 'foo bar': 'baz qux' })).toBe('foo+bar=baz+qux');
+  });
+});

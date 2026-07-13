@@ -1,0 +1,92 @@
+{
+  "name": "fetxh",
+  "version": "0.0.1",
+  "description": "A composable, middleware-driven HTTP client built on the Fetch API",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./patch/pagination": {
+      "types": "./dist/patch/pagination.d.ts",
+      "import": "./dist/patch/pagination.js"
+    },
+    "./patch/resource": {
+      "types": "./dist/patch/resource.d.ts",
+      "import": "./dist/patch/resource.js"
+    },
+    "./patch/poll": {
+      "types": "./dist/patch/poll.d.ts",
+      "import": "./dist/patch/poll.js"
+    },
+    "./patch/download": {
+      "types": "./dist/patch/download.d.ts",
+      "import": "./dist/patch/download.js"
+    },
+    "./patch/upload": {
+      "types": "./dist/patch/upload/index.d.ts",
+      "import": "./dist/patch/upload/index.js"
+    },
+    "./patch/upload/xhr": {
+      "types": "./dist/patch/upload/xhr.d.ts",
+      "import": "./dist/patch/upload/xhr.js"
+    },
+    "./middleware/retry": {
+      "types": "./dist/middleware/retry.d.ts",
+      "import": "./dist/middleware/retry.js"
+    },
+    "./middleware/timeout": {
+      "types": "./dist/middleware/timeout.d.ts",
+      "import": "./dist/middleware/timeout.js"
+    },
+    "./middleware/dedupe": {
+      "types": "./dist/middleware/dedupe.d.ts",
+      "import": "./dist/middleware/dedupe.js"
+    },
+    "./middleware/auth-refresh": {
+      "types": "./dist/middleware/auth-refresh.d.ts",
+      "import": "./dist/middleware/auth-refresh.js"
+    }
+  },
+  "sideEffects": [
+    "./dist/patch/**/*.js"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "lint": "biome check src/ tests/",
+    "lint:fix": "biome check --write src/ tests/",
+    "format": "biome format src/ tests/",
+    "format:fix": "biome format --write src/ tests/",
+    "prepublishOnly": "pnpm build && pnpm test && pnpm lint"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.5.2",
+    "@vitest/coverage-v8": "^3.0.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "packageManager": "pnpm@10.0.0",
+  "license": "MIT",
+  "keywords": [
+    "fetch",
+    "http-client",
+    "middleware"
+  ]
+}

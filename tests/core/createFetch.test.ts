@@ -1,0 +1,246 @@
+import { describe, expect, it, vi } from 'vitest';
+import { createFetch } from '../../src/core/createFetch.js';
+import { AbortError, HTTPError, NetworkError } from '../../src/errors/index.js';
+import { mockFetch } from '../test-utils.js';
+
+describe('createFetch', () => {
+  it('should create a fetch instance', () => {
+    const api = createFetch('https://api.example.com');
+    expect(api).toBeDefined();
+    expect(typeof api.get).toBe('function');
+    expect(typeof api.post).toBe('function');
+    expect(typeof api.put).toBe('function');
+    expect(typeof api.patch).toBe('function');
+    expect(typeof api.delete).toBe('function');
+    expect(typeof api.head).toBe('function');
+    expect(typeof api.options).toBe('function');
+    expect(typeof api.trace).toBe('function');
+    expect(typeof api.use).toBe('function');
+    expect(typeof api.extend).toBe('function');
+  });
+
+  it('should perform a GET request', async () => {
+    mockFetch();
+    const api = createFetch('https://api.example.com');
+
+    const response = await api.get('https://example.com');
+    expect(response).toBeDefined();
+    expect(typeof response.json).toBe('function');
+  });
+
+  it('should parse JSON response', async () => {
+    mockFetch({
+      json: () => Promise.resolve({ data: 'test' }),
+    });
+    const api = createFetch('https://api.example.com');
+
+    const data = await api.get('https://example.com').json();
+    expect(data).toEqual({ data: 'test' });
+  });
+
+  it('should parse text response', async () => {
+    mockFetch({
+      text: () => Promise.resolve('test'),
+    });
+    const api = createFetch('https://api.example.com');
+
+    const text = await api.get('https://example.com').text();
+    expect(text).toBe('test');
+  });
+
+  it('should support baseURL', async () => {
+    const fetch = mockFetch();
+    const api = createFetch('https://api.example.com');
+
+    await api.get('/users');
+    const request = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0] as Request;
+    expect(request.url).toBe('https://api.example.com/users');
+  });
+
+  it('should merge headers with defaults on per-request override', async () => {
+    const fetch = mockFetch();
+    const api = createFetch('https://api.example.com').extend({
+      headers: { Authorization: 'Bearer token' },
+    });
+
+    await api.get('https://example.com', { headers: { 'X-Custom': 'value' } });
+    const request = ((fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0] as unknown[])[0] as Request;
+    expect(request.headers.get('Authorization')).toBe('Bearer token');
+    expect(request.headers.get('X-Custom')).toBe('value');
+  });
+
+  it('should support extend()', async () => {
+    const fetch = mockFetch();
+    const api = createFetch('https://api.example.com');
+    const admin = api.extend({ headers: { Authorization: 'Bearer admin' } });
+
+    expect(admin).not.toBe(api);
+
+    const adminResult = await admin.get('/users');
+    expect(adminResult).toBeDefined();
+    const request = ((fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0] as unknown[])[0] as Request;
+    expect(request.url).toBe('https://api.example.com/users');
+    expect(request.headers.get('Authorization')).toBe('Bearer admin');
+  });
+
+  it('should inherit params from extend() without per-request override', async () => {
+    const fetch = mockFetch();
+    const api = createFetch('https://api.example.com').extend({
+      params: { page: 1, size: 20 },
+    });
+
+    await api.get('/users');
+    const request = ((fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0] as unknown[])[0] as Request;
+    expect(request.url).toBe('https://api.example.com/users?page=1&size=20');
+  });
+
+  it('should replace extend() params when per-request params provided', async () => {
+    const fetch = mockFetch();
+    const api = createFetch('https://api.example.com').extend({
+      params: { page: 1, size: 20 },
+    });
+
+    await api.get('/users', { params: { page: 2 } });
+    const request = ((fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0] as unknown[])[0] as Request;
+    expect(request.url).toBe('https://api.example.com/users?page=2');
+  });
+
+  it('should inherit parent middlewares via extend()', async () => {
+    mockFetch();
+    const parent = createFetch('https://api.example.com');
+    const order: string[] = [];
+    parent.use(async (_ctx, next) => {
+      order.push('parent-before');
+      await next();
+      order.push('parent-after');
+    });
+
+    const child = parent.extend({ headers: { Authorization: 'Bearer admin' } });
+    child.use(async (_ctx, next) => {
+      order.push('child-before');
+      await next();
+      order.push('child-after');
+    });
+
+    await child.get('https://example.com');
+    expect(order).toEqual(['parent-before', 'child-before', 'child-after', 'parent-after']);
+  });
+
+  it('should not affect child when parent adds middleware after extend()', async () => {
+    mockFetch();
+    const parent = createFetch('https://api.example.com');
+    parent.use(async (_ctx, next) => {
+      await next();
+    });
+
+    const child = parent.extend({});
+
+    parent.use(async () => {
+      throw new Error('should not run in child');
+    });
+
+    await expect(child.get('https://example.com')).resolves.toBeDefined();
+  });
+
+  it('should pass parent middlewares through patch methods on extended instance', async () => {
+    mockFetch();
+    const parent = createFetch('https://api.example.com');
+    const order: string[] = [];
+    parent.use(async (_ctx, next) => {
+      order.push('mw');
+      await next();
+    });
+
+    const child = parent.extend({ headers: { Authorization: 'Bearer x' } });
+    await child.get('https://example.com');
+    expect(order).toEqual(['mw']);
+  });
+
+  it('should support middleware', async () => {
+    mockFetch();
+    const api = createFetch('https://api.example.com');
+
+    const order: string[] = [];
+    api.use(async (_ctx, next) => {
+      order.push('before');
+      await next();
+      order.push('after');
+    });
+
+    await api.get('https://example.com');
+    expect(order).toEqual(['before', 'after']);
+  });
+
+  it('should pass Context to middleware', async () => {
+    mockFetch();
+    const api = createFetch('https://api.example.com');
+
+    let capturedUrl = '';
+    api.use(async (ctx, next) => {
+      capturedUrl = ctx.request.url;
+      await next();
+    });
+
+    await api.get('https://example.com/test');
+    expect(capturedUrl).toBe('https://example.com/test');
+  });
+
+  it('should support state sharing between middlewares', async () => {
+    mockFetch();
+    const api = createFetch('https://api.example.com');
+
+    api.use(async (ctx, next) => {
+      ctx.state.user = 'admin';
+      await next();
+    });
+
+    let capturedState = '';
+    api.use(async (ctx, next) => {
+      await next();
+      capturedState = ctx.state.user as string;
+    });
+
+    await api.get('https://example.com');
+    expect(capturedState).toBe('admin');
+  });
+
+  it('should support HTTP methods', async () => {
+    const fetch = mockFetch();
+    const api = createFetch('https://api.example.com');
+
+    const methods = ['post', 'put', 'patch', 'delete', 'head', 'options'] as const;
+    for (const method of methods) {
+      await api[method]('https://example.com');
+      const request = (
+        (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[methods.indexOf(method)] as unknown[]
+      )[0] as Request;
+      expect(request.method.toLowerCase()).toBe(method === 'delete' ? 'delete' : method);
+    }
+  });
+
+  it('should throw HTTPError on non-ok response', async () => {
+    mockFetch({ ok: false, status: 404 });
+    const api = createFetch('https://api.example.com');
+
+    await expect(api.get('https://example.com')).rejects.toThrow(HTTPError);
+    await expect(api.get('https://example.com')).rejects.toThrow(/Response returned 404/);
+  });
+
+  it('should throw AbortError on abort', async () => {
+    const controller = new AbortController();
+    const fetch = vi.fn().mockImplementation(async () => {
+      controller.abort();
+      throw new DOMException('The operation was aborted', 'AbortError');
+    });
+    mockFetch(fetch);
+    const api = createFetch('https://api.example.com');
+    await expect(api.get('https://example.com', { signal: controller.signal })).rejects.toThrow(AbortError);
+  });
+
+  it('should throw NetworkError on network failure', async () => {
+    const fetch = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'));
+    mockFetch(fetch);
+    const api = createFetch('https://api.example.com');
+    await expect(api.get('https://example.com')).rejects.toThrow(NetworkError);
+  });
+});
