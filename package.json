@@ -1,6 +1,6 @@
 {
   "name": "laihui",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "A composable, middleware-driven HTTP client built on the Fetch API",
   "type": "module",
   "main": "./dist/index.js",

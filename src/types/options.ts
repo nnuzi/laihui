@@ -14,7 +14,7 @@ export type FetchBodyInit = JsonValue | BodyInit | null;
 
 export type FetchOptions = Omit<RequestInit, 'signal' | 'body'> & {
   baseURL?: string;
-  url?: string;
+  path?: string;
   params?: URLSearchParamsInit;
   json?: boolean;
   body?: FetchBodyInit;

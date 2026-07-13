@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFetch } from '../../src/core/createFetch.js';
+import { laihui } from '../../src/core/laihui.js';
 import { AbortError, TimeoutError } from '../../src/errors/index.js';
 import { timeout } from '../../src/middleware/timeout.js';
 import { mockFetch, mockResponse } from '../test-utils.js';
@@ -24,7 +24,7 @@ describe('timeout', () => {
     );
 
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com').use(timeout({ timeout: 5000 }));
+    const api = laihui('https://api.example.com').use(timeout({ timeout: 5000 }));
 
     const promise = api.get('https://example.com');
     const assertion = expect(promise).rejects.toThrow(TimeoutError);
@@ -36,7 +36,7 @@ describe('timeout', () => {
     const fetch = vi.fn().mockResolvedValue(mockResponse());
 
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com').use(timeout({ timeout: 5000 }));
+    const api = laihui('https://api.example.com').use(timeout({ timeout: 5000 }));
 
     const res = await api.get('https://example.com');
     expect(res.status).toBe(200);
@@ -53,7 +53,7 @@ describe('timeout', () => {
     );
 
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com').use(timeout({ timeout: 5000 }));
+    const api = laihui('https://api.example.com').use(timeout({ timeout: 5000 }));
 
     const promise = api.get('https://example.com');
     const errPromise = promise.then(null, (e) => e);
@@ -81,7 +81,7 @@ describe('timeout', () => {
     );
 
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com').use(timeout({ timeout: 5000 }));
+    const api = laihui('https://api.example.com').use(timeout({ timeout: 5000 }));
 
     const promise = api.get('https://example.com', {
       signal: externalController.signal,
@@ -95,7 +95,7 @@ describe('timeout', () => {
     const fetch = vi.fn().mockRejectedValue(new Error('network error'));
 
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com').use(timeout({ timeout: 5000 }));
+    const api = laihui('https://api.example.com').use(timeout({ timeout: 5000 }));
 
     await expect(api.get('https://example.com')).rejects.toThrow('network error');
   });

@@ -1,4 +1,4 @@
-export { createFetch } from './core/createFetch.js';
+export { laihui, laihui as default } from './core/laihui.js';
 export {
   AbortError,
   FetchError,

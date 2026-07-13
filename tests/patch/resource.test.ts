@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createFetch } from '../../src/core/createFetch.js';
+import { laihui } from '../../src/core/laihui.js';
 import '../../src/patch/resource.js';
 import { mockFetch, mockResponse } from '../test-utils.js';
 
@@ -16,7 +16,7 @@ describe('resource', () => {
     );
 
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('');
     const data = await api.resource(fullUrl('/users')).list().json();
     expect(data).toEqual([{ id: 1, name: 'a' }]);
     expect((fetch.mock.calls[0] as unknown[])[0].method).toBe('GET');
@@ -31,7 +31,7 @@ describe('resource', () => {
     );
 
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('');
     const user = await api.resource(fullUrl('/users')).get(42).json();
     expect(user).toEqual({ id: 42, name: 'b' });
     expect((fetch.mock.calls[0] as unknown[])[0].method).toBe('GET');
@@ -47,7 +47,7 @@ describe('resource', () => {
     });
 
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('');
     const data = await api.resource(fullUrl('/users')).create({ name: 'c' }).json();
     expect(data).toEqual({ id: 1, name: 'c' });
     expect((fetch.mock.calls[0] as unknown[])[0].method).toBe('POST');
@@ -63,7 +63,7 @@ describe('resource', () => {
     });
 
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('');
     const data = await api.resource(fullUrl('/users')).update(7, { name: 'd' }).json();
     expect(data).toEqual({ id: 7, name: 'd' });
     expect((fetch.mock.calls[0] as unknown[])[0].method).toBe('PUT');
@@ -80,7 +80,7 @@ describe('resource', () => {
     );
 
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('');
     const res = await api.resource(fullUrl('/users')).remove(99);
     expect(res.status).toBe(204);
     expect((fetch.mock.calls[0] as unknown[])[0].method).toBe('DELETE');
@@ -95,7 +95,7 @@ describe('resource', () => {
     );
 
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('');
     const user = await api
       .resource(fullUrl('/getUser'), {
         buildPath: (base: string, id: string | number) => `${base}/${id}`,
@@ -110,7 +110,7 @@ describe('resource', () => {
     const fetch = vi.fn().mockResolvedValue(mockResponse());
 
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('');
     const order: string[] = [];
 
     api.use(async (_ctx, next) => {
@@ -124,11 +124,11 @@ describe('resource', () => {
   });
 
   it('should have resource method after importing the module', () => {
-    const api = createFetch('https://api.example.com');
+    const api = laihui('');
     expect(typeof api.resource).toBe('function');
   });
 
-  it('should work with baseURL from createFetch', async () => {
+  it('should work with baseURL from laihui', async () => {
     const fetch = vi.fn().mockResolvedValue(
       mockResponse({
         json: () => Promise.resolve({ id: 5 }),
@@ -136,7 +136,7 @@ describe('resource', () => {
     );
 
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const user = await api.resource('/users').get(5).json();
     expect(user).toEqual({ id: 5 });
     expect((fetch.mock.calls[0] as unknown[])[0].url).toBe(fullUrl('/users/5'));

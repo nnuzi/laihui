@@ -9,13 +9,13 @@ import { compose } from './compose.js';
 import { buildRequest } from './request.js';
 import { createResponse } from './response.js';
 
-export function createFetch(baseURL: string): FetchInstance {
-  return createFetchWithOptions({ baseURL });
+export function laihui(baseURL: string): FetchInstance {
+  return create({ baseURL });
 }
 
 const noopNext = async () => {};
 
-function createFetchWithOptions(options: FetchOptions): FetchInstance {
+function create(options: FetchOptions): FetchInstance {
   const middlewares: Middleware[] = [];
 
   let _pipeline: ((ctx: Context) => Promise<void>) | undefined;
@@ -74,11 +74,11 @@ function createFetchWithOptions(options: FetchOptions): FetchInstance {
     return response;
   }
 
-  function request(url: string, newOptions?: FetchMethodOptions, method?: HttpMethod): FetchResponse {
+  function request(path: string, newOptions?: FetchMethodOptions, method?: HttpMethod): FetchResponse {
     const mergedOptions = {
       ...options,
       ...newOptions,
-      url,
+      path,
       method,
       headers: mergeHeaders(newOptions?.headers, options.headers),
     };
@@ -88,7 +88,7 @@ function createFetchWithOptions(options: FetchOptions): FetchInstance {
   }
 
   function createMethod(method: HttpMethod) {
-    return (url: string, options?: FetchMethodOptions) => request(url, options, method);
+    return (path: string, options?: FetchMethodOptions) => request(path, options, method);
   }
 
   function use(middleware: Middleware): FetchInstance {
@@ -98,7 +98,7 @@ function createFetchWithOptions(options: FetchOptions): FetchInstance {
   }
 
   function extend(opt: FetchOptions): FetchInstance {
-    const child = createFetchWithOptions({ ...options, ...opt });
+    const child = create({ ...options, ...opt });
     for (const mw of middlewares) {
       child.use(mw);
     }

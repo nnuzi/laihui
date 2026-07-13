@@ -1,11 +1,13 @@
 # laihui
 
+> **⚠️ Unstable** — API may change without notice until 1.0.0.
+
 A composable, middleware-driven HTTP client built on the Fetch API.
 
 ```ts
-import { createFetch } from 'laihui'
+import laihui from 'laihui'
 
-const api = createFetch('https://api.example.com')
+const api = laihui('https://api.example.com')
 
 // Middleware pipeline (onion model)
 api.use(async (ctx, next) => {
@@ -48,7 +50,7 @@ pnpm add laihui
 ### Basic
 
 ```ts
-const api = createFetch('https://api.example.com')
+const api = laihui('https://api.example.com')
 
 const data = await api.get('/users').json<User>()
 ```
@@ -56,7 +58,7 @@ const data = await api.get('/users').json<User>()
 ### Headers
 
 ```ts
-const api = createFetch('https://api.example.com').extend({
+const api = laihui('https://api.example.com').extend({
   headers: { Authorization: 'Bearer token' },
 })
 
@@ -179,7 +181,7 @@ try {
 ### Extend
 
 ```ts
-const api = createFetch('https://api.example.com')
+const api = laihui('https://api.example.com')
 const admin = api.extend({
   headers: { Authorization: 'Bearer admin' },
 })
@@ -196,7 +198,7 @@ interface Page {
   title: string
 }
 
-const api = createFetch('https://api.example.com')
+const api = laihui('https://api.example.com')
 
 const pages = api.pagination<Page>('/api/pages', {
   mode: 'page',        // 'page' | 'cursor' | 'offset'
@@ -326,7 +328,7 @@ await users.remove(99)
 
 ## API
 
-### `createFetch(baseURL?: string)`
+### `laihui(baseURL?: string)`
 
 Returns a `FetchInstance`.
 

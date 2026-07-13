@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createFetch } from '../../src/core/createFetch.js';
+import { laihui } from '../../src/core/laihui.js';
 import { dedupe } from '../../src/middleware/dedupe.js';
 import { retry } from '../../src/middleware/retry.js';
 import { mockFetch, mockResponse } from '../test-utils.js';
@@ -18,7 +18,7 @@ describe('dedupe', () => {
     );
 
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com').use(dedupe());
+    const api = laihui('https://api.example.com').use(dedupe());
 
     const [r1, r2] = await Promise.all([api.get('https://example.com/data'), api.get('https://example.com/data')]);
 
@@ -31,7 +31,7 @@ describe('dedupe', () => {
     const fetch = vi.fn().mockResolvedValue(mockResponse({ headers: new Headers() }));
 
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com').use(dedupe());
+    const api = laihui('https://api.example.com').use(dedupe());
 
     await Promise.all([api.get('https://example.com/a'), api.get('https://example.com/b')]);
 
@@ -42,7 +42,7 @@ describe('dedupe', () => {
     const fetch = vi.fn().mockResolvedValue(mockResponse({ headers: new Headers() }));
 
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com').use(dedupe());
+    const api = laihui('https://api.example.com').use(dedupe());
 
     await Promise.all([api.get('https://example.com/data'), api.post('https://example.com/data')]);
 
@@ -62,7 +62,7 @@ describe('dedupe', () => {
     );
 
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com').use(dedupe());
+    const api = laihui('https://api.example.com').use(dedupe());
 
     const [r1, r2] = await Promise.all([
       api.get('https://example.com/data').json(),
@@ -76,7 +76,7 @@ describe('dedupe', () => {
     const fetch = vi.fn().mockRejectedValue(new TypeError('Network failure'));
 
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com').use(dedupe());
+    const api = laihui('https://api.example.com').use(dedupe());
 
     const [e1, e2] = await Promise.allSettled([api.get('https://example.com/data'), api.get('https://example.com/data')]);
 
@@ -97,7 +97,7 @@ describe('dedupe', () => {
     });
 
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com').use(dedupe());
+    const api = laihui('https://api.example.com').use(dedupe());
 
     await Promise.all([api.get('https://example.com/data'), api.get('https://example.com/data')]);
     expect(fetch).toHaveBeenCalledTimes(1);
@@ -110,7 +110,7 @@ describe('dedupe', () => {
     const fetch = vi.fn().mockResolvedValue(mockResponse({ headers: new Headers() }));
 
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com').use(dedupe({ keyFn: (req) => req.url.split('?')[0] ?? req.url }));
+    const api = laihui('https://api.example.com').use(dedupe({ keyFn: (req) => req.url.split('?')[0] ?? req.url }));
 
     await Promise.all([api.get('https://example.com/data?page=1'), api.get('https://example.com/data?page=2')]);
 
@@ -130,7 +130,7 @@ describe('dedupe', () => {
     });
 
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com')
+    const api = laihui('https://api.example.com')
       .use(dedupe())
       .use(retry({ limit: 1, delay: 10, jitter: false }));
 
@@ -144,7 +144,7 @@ describe('dedupe', () => {
     const fail = vi.fn().mockRejectedValue(new TypeError('Fail'));
     const succeed = vi.fn().mockResolvedValue(mockResponse({ headers: new Headers() }));
 
-    const api = createFetch('https://api.example.com').use(dedupe());
+    const api = laihui('https://api.example.com').use(dedupe());
 
     mockFetch(fail);
     const apiFail = api;

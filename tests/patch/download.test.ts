@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createFetch } from '../../src/core/createFetch.js';
+import { laihui } from '../../src/core/laihui.js';
 import { mockFetch } from '../test-utils.js';
 import '../../src/patch/download.js';
 
@@ -69,7 +69,7 @@ describe('download', () => {
       .fn()
       .mockImplementation(async () => mockResp(() => makeStream(['hello ', 'world']), { 'content-length': '11' }));
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
 
     const progress = vi.fn();
     const task = api.download('https://example.com/file', { onProgress: progress });
@@ -85,7 +85,7 @@ describe('download', () => {
   it('should return Uint8Array via done()', async () => {
     const fetch = vi.fn().mockImplementation(async () => mockResp(() => makeStream(['abc'])));
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
 
     const result = await api.download('https://example.com/file').done();
     expect(result).toBeInstanceOf(Uint8Array);
@@ -95,7 +95,7 @@ describe('download', () => {
   it('should handle missing Content-Length (percent 0)', async () => {
     const fetch = vi.fn().mockImplementation(async () => mockResp(() => makeStream(['abc', 'def'])));
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
 
     const progress = vi.fn();
     await api.download('https://example.com/file', { onProgress: progress });
@@ -107,7 +107,7 @@ describe('download', () => {
   it('should go through middleware pipeline', async () => {
     const fetch = vi.fn().mockImplementation(async () => mockResp(() => makeStream(['x'])));
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const order: string[] = [];
     api.use(async (_ctx, next) => {
       order.push('before');
@@ -131,7 +131,7 @@ describe('download', () => {
       return mockResp(() => makeStream(['part2!']), {}, 206);
     });
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
 
     const task = api.download('https://example.com/file');
     await vi.waitFor(() => expect(task.state.transferred).toBe(6));
@@ -155,7 +155,7 @@ describe('download', () => {
       return mockResp(() => makeStream(['full']), { 'content-length': '4' }, 200);
     });
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
 
     const task = api.download('https://example.com/file');
     await vi.waitFor(() => expect(task.state.transferred).toBe(2));
@@ -170,7 +170,7 @@ describe('download', () => {
   it('should abort', async () => {
     const fetch = vi.fn().mockImplementation(async (req: Request) => mockResp(() => hangingStream(req.signal, ['ab'])));
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
 
     const task = api.download('https://example.com/file');
     await vi.waitFor(() => expect(task.state.transferred).toBe(2));
@@ -183,7 +183,7 @@ describe('download', () => {
   it('should emit error event on failure', async () => {
     const fetch = vi.fn().mockRejectedValue(new Error('boom'));
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
 
     const onError = vi.fn();
     const task = api.download('https://example.com/file').on('error', onError);

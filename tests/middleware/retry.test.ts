@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createFetch } from '../../src/core/createFetch.js';
+import { laihui } from '../../src/core/laihui.js';
 import { RetryError } from '../../src/errors/index.js';
 import { computeDelay, retry } from '../../src/middleware/retry.js';
 import { mockFetch, mockResponse } from '../test-utils.js';
@@ -60,7 +60,7 @@ describe('retry middleware', () => {
     });
 
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com').use(retry({ limit: 3, delay: 10, jitter: false }));
+    const api = laihui('https://api.example.com').use(retry({ limit: 3, delay: 10, jitter: false }));
 
     const res = await api.get('https://example.com');
     expect(res.status).toBe(200);
@@ -71,7 +71,7 @@ describe('retry middleware', () => {
     const fetch = vi.fn().mockResolvedValue(mockResponse({ ok: false, status: 503 }));
 
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com').use(retry({ limit: 3, delay: 10, jitter: false, statusCodes: [429] }));
+    const api = laihui('https://api.example.com').use(retry({ limit: 3, delay: 10, jitter: false, statusCodes: [429] }));
 
     await expect(api.get('https://example.com')).rejects.toThrow();
     expect(fetch).toHaveBeenCalledTimes(1);
@@ -88,9 +88,7 @@ describe('retry middleware', () => {
     });
 
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com').use(
-      retry({ limit: 2, delay: 10, jitter: false, statusCodes: [503, 429] }),
-    );
+    const api = laihui('https://api.example.com').use(retry({ limit: 2, delay: 10, jitter: false, statusCodes: [503, 429] }));
 
     const res = await api.get('https://example.com');
     expect(res.status).toBe(200);
@@ -101,7 +99,7 @@ describe('retry middleware', () => {
     const fetch = vi.fn().mockResolvedValue(mockResponse({ ok: false, status: 429 }));
 
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com').use(
+    const api = laihui('https://api.example.com').use(
       retry({
         limit: 3,
         delay: 10,
@@ -131,7 +129,7 @@ describe('retry middleware', () => {
     });
 
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com').use(retry({ limit: 2, delay: 10, jitter: false }));
+    const api = laihui('https://api.example.com').use(retry({ limit: 2, delay: 10, jitter: false }));
 
     const res = await api.get('https://example.com');
     expect(res.status).toBe(200);
@@ -142,7 +140,7 @@ describe('retry middleware', () => {
     const fetch = vi.fn().mockResolvedValue(mockResponse({ ok: false, status: 500 }));
 
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com').use(retry({ limit: 2, delay: 10, jitter: false }));
+    const api = laihui('https://api.example.com').use(retry({ limit: 2, delay: 10, jitter: false }));
 
     await expect(api.get('https://example.com')).rejects.toThrow(RetryError);
   });
@@ -158,7 +156,7 @@ describe('retry middleware', () => {
     });
 
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com').use(retry({ limit: 3, delay: 10, jitter: false }));
+    const api = laihui('https://api.example.com').use(retry({ limit: 3, delay: 10, jitter: false }));
 
     const res = await api.get('https://example.com');
     expect(res.status).toBe(200);

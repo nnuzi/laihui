@@ -10,9 +10,9 @@ describe('paramsSerializer', () => {
     expect(paramsSerializer('foo=bar')).toBe('foo=bar');
   });
 
-  it('strips a leading question mark from string params', () => {
-    expect(paramsSerializer('?foo=bar')).toBe('foo=bar');
-    expect(paramsSerializer('?')).toBe('');
+  it('returns string params as-is even with leading ?', () => {
+    expect(paramsSerializer('?foo=bar')).toBe('?foo=bar');
+    expect(paramsSerializer('?')).toBe('?');
   });
 
   it('returns URLSearchParams toString', () => {

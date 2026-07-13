@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFetch } from '../../src/core/createFetch.js';
+import { laihui } from '../../src/core/laihui.js';
 import { mockFetch } from '../test-utils.js';
 import '../../src/patch/poll.js';
 
@@ -32,7 +32,7 @@ describe('poll', () => {
   it('should fetch once on next()', async () => {
     const mock = createPollMock([{ status: 'pending' }]);
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const poll = api.poll<{ status: string }>('https://api.example.com/jobs/1');
 
     const result = await poll.next();
@@ -44,7 +44,7 @@ describe('poll', () => {
   it('should increment attempt on each next()', async () => {
     const mock = createPollMock([{ status: 'a' }, { status: 'b' }]);
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const poll = api.poll<{ status: string }>('https://api.example.com/jobs/1');
 
     const r1 = await poll.next();
@@ -56,7 +56,7 @@ describe('poll', () => {
   it('should report done=true when condition met', async () => {
     const mock = createPollMock([{ status: 'completed' }]);
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const poll = api.poll<{ status: string }>('https://api.example.com/jobs/1', {
       condition: (data: { status: string }) => data.status === 'completed',
     });
@@ -68,7 +68,7 @@ describe('poll', () => {
   it('should auto-poll on start() and stop on condition met', async () => {
     const mock = createPollMock([{ status: 'pending' }, { status: 'running' }, { status: 'completed' }]);
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const poll = api.poll<{ status: string }>('https://api.example.com/jobs/1', {
       interval: 100,
       condition: (data: { status: string }) => data.status === 'completed',
@@ -88,7 +88,7 @@ describe('poll', () => {
   it('should stop on maxAttempts', async () => {
     const mock = createPollMock([{ status: 'pending' }, { status: 'pending' }]);
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const poll = api.poll<{ status: string }>('https://api.example.com/jobs/1', {
       interval: 100,
       maxAttempts: 2,
@@ -109,7 +109,7 @@ describe('poll', () => {
   it('should stop on totalTimeout', async () => {
     const mock = createPollMock([{ status: 'pending' }]);
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const poll = api.poll<{ status: string }>('https://api.example.com/jobs/1', {
       interval: 100,
       totalTimeout: 200,
@@ -129,7 +129,7 @@ describe('poll', () => {
   it('should report state', async () => {
     const mock = createPollMock([{ status: 'ok' }]);
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const poll = api.poll<{ status: string }>('https://api.example.com/jobs/1');
 
     expect(poll.state.polling).toBe(false);
@@ -145,7 +145,7 @@ describe('poll', () => {
   it('should emit stop event on stop()', async () => {
     const mock = createPollMock([{ status: 'pending' }]);
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const poll = api.poll<{ status: string }>('https://api.example.com/jobs/1', { interval: 100 });
 
     const onStop = vi.fn();
@@ -159,7 +159,7 @@ describe('poll', () => {
   it('should go through middleware pipeline', async () => {
     const mock = createPollMock([{ status: 'ok' }]);
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const order: string[] = [];
 
     api.use(async (_ctx, next) => {
@@ -174,7 +174,7 @@ describe('poll', () => {
   });
 
   it('should throw on invalid interval', () => {
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const poll = api.poll<unknown>('https://api.example.com/jobs/1', {
       interval: 100,
     });
@@ -194,7 +194,7 @@ describe('poll', () => {
     } as Response);
 
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const poll = api.poll<{ status: string }>('https://api.example.com/jobs/1', {
       params: { token: 'abc' },
     });
@@ -208,7 +208,7 @@ describe('poll', () => {
   it('should emit error event when adapter throws', async () => {
     const mock = vi.fn<(req: Request) => Promise<Response>>().mockRejectedValue(new Error('Network failure'));
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const poll = api.poll<unknown>('https://api.example.com/jobs/1', {
       interval: 100,
     });

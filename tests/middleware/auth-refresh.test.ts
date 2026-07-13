@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createFetch } from '../../src/core/createFetch.js';
+import { laihui } from '../../src/core/laihui.js';
 import { auth } from '../../src/middleware/auth-refresh.js';
 import { mockFetch, mockResponse } from '../test-utils.js';
 
@@ -11,7 +11,7 @@ describe('auth', () => {
         return mockResponse();
       });
 
-      const api = createFetch('https://api.example.com').use(auth({ getToken: () => 'my-token' }));
+      const api = laihui('https://api.example.com').use(auth({ getToken: () => 'my-token' }));
 
       await api.get('https://example.com');
       expect(fetch).toHaveBeenCalledTimes(1);
@@ -23,7 +23,7 @@ describe('auth', () => {
         return mockResponse();
       });
 
-      const api = createFetch('https://api.example.com').use(auth({ getToken: () => undefined }));
+      const api = laihui('https://api.example.com').use(auth({ getToken: () => undefined }));
 
       await api.get('https://example.com');
       expect(fetch).toHaveBeenCalledTimes(1);
@@ -35,7 +35,7 @@ describe('auth', () => {
         return mockResponse();
       });
 
-      const api = createFetch('https://api.example.com').use(
+      const api = laihui('https://api.example.com').use(
         auth({
           getToken: () => 'sk-abc',
           applyToken: (req, token) => {
@@ -65,7 +65,7 @@ describe('auth', () => {
         storedToken = 'new-token';
       });
 
-      const api = createFetch('https://api.example.com').use(
+      const api = laihui('https://api.example.com').use(
         auth({
           getToken: () => storedToken,
           refreshToken: refreshFn,
@@ -82,7 +82,7 @@ describe('auth', () => {
       const fetch = mockFetch(() => mockResponse());
       const refreshFn = vi.fn();
 
-      const api = createFetch('https://api.example.com').use(
+      const api = laihui('https://api.example.com').use(
         auth({
           getToken: () => 'token',
           refreshToken: refreshFn,
@@ -98,7 +98,7 @@ describe('auth', () => {
       const fetch = mockFetch(() => mockResponse({ ok: false, status: 401 }));
       const refreshFn = vi.fn().mockResolvedValue(undefined);
 
-      const api = createFetch('https://api.example.com').use(
+      const api = laihui('https://api.example.com').use(
         auth({
           getToken: () => 'token',
           refreshToken: refreshFn,
@@ -116,7 +116,7 @@ describe('auth', () => {
       const refreshError = new Error('Refresh failed');
       const refreshFn = vi.fn().mockRejectedValue(refreshError);
 
-      const api = createFetch('https://api.example.com').use(
+      const api = laihui('https://api.example.com').use(
         auth({
           getToken: () => 'token',
           refreshToken: refreshFn,
@@ -144,7 +144,7 @@ describe('auth', () => {
         token = 'new-token';
       });
 
-      const api = createFetch('https://api.example.com').use(
+      const api = laihui('https://api.example.com').use(
         auth({
           getToken: () => token,
           refreshToken: refreshFn,
@@ -168,7 +168,7 @@ describe('auth', () => {
         token = 'new-token';
       });
 
-      const api = createFetch('https://api.example.com').use(
+      const api = laihui('https://api.example.com').use(
         auth({
           getToken: () => token,
           refreshToken: refreshFn,
@@ -197,7 +197,7 @@ describe('auth', () => {
         token = 'new-token';
       });
 
-      const api = createFetch('https://api.example.com').use(
+      const api = laihui('https://api.example.com').use(
         auth({
           getToken: () => token,
           refreshToken: refreshFn,
@@ -226,7 +226,7 @@ describe('auth', () => {
         await refreshPromise;
       });
 
-      const api = createFetch('https://api.example.com').use(
+      const api = laihui('https://api.example.com').use(
         auth({
           getToken: () => 'token',
           refreshToken: refreshFn,
@@ -261,7 +261,7 @@ describe('auth', () => {
         token = 'new-token';
       });
 
-      const api = createFetch('https://api.example.com').use(
+      const api = laihui('https://api.example.com').use(
         auth({
           getToken: () => token,
           refreshToken: refreshFn,
@@ -279,7 +279,7 @@ describe('auth', () => {
 
   it('should return early when refreshToken is not configured', async () => {
     const fetch = mockFetch(() => mockResponse({ ok: false, status: 401 }));
-    const api = createFetch('https://api.example.com').use(auth({ getToken: () => 'token' }));
+    const api = laihui('https://api.example.com').use(auth({ getToken: () => 'token' }));
 
     await expect(api.get('https://example.com')).rejects.toThrow();
     expect(fetch).toHaveBeenCalledTimes(1);
@@ -290,7 +290,7 @@ describe('auth', () => {
     const refreshFn = vi.fn().mockResolvedValue(undefined);
     const getToken = vi.fn().mockReturnValue('token');
 
-    const api = createFetch('https://api.example.com').use(auth({ getToken, refreshToken: refreshFn }));
+    const api = laihui('https://api.example.com').use(auth({ getToken, refreshToken: refreshFn }));
 
     await expect(api.get('https://example.com')).rejects.toThrow();
     expect(refreshFn).toHaveBeenCalledTimes(1);

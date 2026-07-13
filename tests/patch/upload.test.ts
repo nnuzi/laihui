@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createFetch } from '../../src/core/createFetch.js';
+import { laihui } from '../../src/core/laihui.js';
 import { supportsRequestStreams } from '../../src/patch/upload/index.js';
 import { mockFetch } from '../test-utils.js';
 import '../../src/patch/upload/index.js';
@@ -46,7 +46,7 @@ describe('upload', () => {
       return okResponse();
     });
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
 
     const file = new Blob(['hello world']); // 11 bytes
     const progress = vi.fn();
@@ -67,7 +67,7 @@ describe('upload', () => {
       return okResponse();
     });
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const order: string[] = [];
     api.use(async (_ctx, next) => {
       order.push('before');
@@ -86,7 +86,7 @@ describe('upload', () => {
       return okResponse();
     });
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
 
     await api.upload('https://example.com/upload', new Blob(['data']), { transport: 'fetch', method: 'PUT' });
     expect(fetch).toHaveBeenCalled();
@@ -104,7 +104,7 @@ describe('upload', () => {
 
     const fetch = vi.fn().mockResolvedValue(okResponse());
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
 
     try {
       const progress = vi.fn();
@@ -125,7 +125,7 @@ describe('upload', () => {
         }),
     );
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
 
     const task = api.upload('https://example.com/upload', new Blob(['data']), { transport: 'fetch' });
     task.abort();
@@ -137,7 +137,7 @@ describe('upload', () => {
   it('should emit error event on failure', async () => {
     const fetch = vi.fn().mockRejectedValue(new Error('boom'));
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
 
     const onError = vi.fn();
     const task = api.upload('https://example.com/upload', new Blob(['data']), { transport: 'fetch' }).on('error', onError);

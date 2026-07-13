@@ -3,7 +3,7 @@ import type { URLSearchParamsInit } from '../types/options.js';
 export function paramsSerializer(params?: URLSearchParamsInit): string | undefined {
   if (!params) return undefined;
   if (typeof params === 'string') {
-    return params.startsWith('?') ? params.slice(1) : params;
+    return params;
   }
   if (params instanceof URLSearchParams) {
     return params.toString();

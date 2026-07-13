@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createFetch } from '../../src/core/createFetch.js';
+import { laihui } from '../../src/core/laihui.js';
 import { AbortError, HTTPError, NetworkError } from '../../src/errors/index.js';
 import { mockFetch } from '../test-utils.js';
 
-describe('createFetch', () => {
+describe('laihui', () => {
   it('should create a fetch instance', () => {
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     expect(api).toBeDefined();
     expect(typeof api.get).toBe('function');
     expect(typeof api.post).toBe('function');
@@ -21,7 +21,7 @@ describe('createFetch', () => {
 
   it('should perform a GET request', async () => {
     mockFetch();
-    const api = createFetch('https://api.example.com');
+    const api = laihui('');
 
     const response = await api.get('https://example.com');
     expect(response).toBeDefined();
@@ -32,7 +32,7 @@ describe('createFetch', () => {
     mockFetch({
       json: () => Promise.resolve({ data: 'test' }),
     });
-    const api = createFetch('https://api.example.com');
+    const api = laihui('');
 
     const data = await api.get('https://example.com').json();
     expect(data).toEqual({ data: 'test' });
@@ -42,7 +42,7 @@ describe('createFetch', () => {
     mockFetch({
       text: () => Promise.resolve('test'),
     });
-    const api = createFetch('https://api.example.com');
+    const api = laihui('');
 
     const text = await api.get('https://example.com').text();
     expect(text).toBe('test');
@@ -50,7 +50,7 @@ describe('createFetch', () => {
 
   it('should support baseURL', async () => {
     const fetch = mockFetch();
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
 
     await api.get('/users');
     const request = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0] as Request;
@@ -59,7 +59,7 @@ describe('createFetch', () => {
 
   it('should merge headers with defaults on per-request override', async () => {
     const fetch = mockFetch();
-    const api = createFetch('https://api.example.com').extend({
+    const api = laihui('').extend({
       headers: { Authorization: 'Bearer token' },
     });
 
@@ -71,7 +71,7 @@ describe('createFetch', () => {
 
   it('should support extend()', async () => {
     const fetch = mockFetch();
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const admin = api.extend({ headers: { Authorization: 'Bearer admin' } });
 
     expect(admin).not.toBe(api);
@@ -85,7 +85,7 @@ describe('createFetch', () => {
 
   it('should inherit params from extend() without per-request override', async () => {
     const fetch = mockFetch();
-    const api = createFetch('https://api.example.com').extend({
+    const api = laihui('https://api.example.com').extend({
       params: { page: 1, size: 20 },
     });
 
@@ -96,7 +96,7 @@ describe('createFetch', () => {
 
   it('should replace extend() params when per-request params provided', async () => {
     const fetch = mockFetch();
-    const api = createFetch('https://api.example.com').extend({
+    const api = laihui('https://api.example.com').extend({
       params: { page: 1, size: 20 },
     });
 
@@ -107,7 +107,7 @@ describe('createFetch', () => {
 
   it('should inherit parent middlewares via extend()', async () => {
     mockFetch();
-    const parent = createFetch('https://api.example.com');
+    const parent = laihui('');
     const order: string[] = [];
     parent.use(async (_ctx, next) => {
       order.push('parent-before');
@@ -128,7 +128,7 @@ describe('createFetch', () => {
 
   it('should not affect child when parent adds middleware after extend()', async () => {
     mockFetch();
-    const parent = createFetch('https://api.example.com');
+    const parent = laihui('');
     parent.use(async (_ctx, next) => {
       await next();
     });
@@ -144,7 +144,7 @@ describe('createFetch', () => {
 
   it('should pass parent middlewares through patch methods on extended instance', async () => {
     mockFetch();
-    const parent = createFetch('https://api.example.com');
+    const parent = laihui('');
     const order: string[] = [];
     parent.use(async (_ctx, next) => {
       order.push('mw');
@@ -158,7 +158,7 @@ describe('createFetch', () => {
 
   it('should support middleware', async () => {
     mockFetch();
-    const api = createFetch('https://api.example.com');
+    const api = laihui('');
 
     const order: string[] = [];
     api.use(async (_ctx, next) => {
@@ -173,7 +173,7 @@ describe('createFetch', () => {
 
   it('should pass Context to middleware', async () => {
     mockFetch();
-    const api = createFetch('https://api.example.com');
+    const api = laihui('');
 
     let capturedUrl = '';
     api.use(async (ctx, next) => {
@@ -187,7 +187,7 @@ describe('createFetch', () => {
 
   it('should support state sharing between middlewares', async () => {
     mockFetch();
-    const api = createFetch('https://api.example.com');
+    const api = laihui('');
 
     api.use(async (ctx, next) => {
       ctx.state.user = 'admin';
@@ -206,7 +206,7 @@ describe('createFetch', () => {
 
   it('should support HTTP methods', async () => {
     const fetch = mockFetch();
-    const api = createFetch('https://api.example.com');
+    const api = laihui('');
 
     const methods = ['post', 'put', 'patch', 'delete', 'head', 'options'] as const;
     for (const method of methods) {
@@ -220,7 +220,7 @@ describe('createFetch', () => {
 
   it('should throw HTTPError on non-ok response', async () => {
     mockFetch({ ok: false, status: 404 });
-    const api = createFetch('https://api.example.com');
+    const api = laihui('');
 
     await expect(api.get('https://example.com')).rejects.toThrow(HTTPError);
     await expect(api.get('https://example.com')).rejects.toThrow(/Response returned 404/);
@@ -233,14 +233,14 @@ describe('createFetch', () => {
       throw new DOMException('The operation was aborted', 'AbortError');
     });
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('');
     await expect(api.get('https://example.com', { signal: controller.signal })).rejects.toThrow(AbortError);
   });
 
   it('should throw NetworkError on network failure', async () => {
     const fetch = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'));
     mockFetch(fetch);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('');
     await expect(api.get('https://example.com')).rejects.toThrow(NetworkError);
   });
 });

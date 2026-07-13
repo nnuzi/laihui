@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createFetch } from '../../src/core/createFetch.js';
+import { laihui } from '../../src/core/laihui.js';
 import { mockFetch } from '../test-utils.js';
 import '../../src/patch/pagination.js';
 
@@ -32,7 +32,7 @@ describe('pagination', () => {
     const items = makeItems(50);
     const mock = createPaginatedMock(items, 50);
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const pagination = api.pagination<{ id: number }>('https://api.example.com/items', { size: 10 });
 
     const result = await pagination.next();
@@ -49,7 +49,7 @@ describe('pagination', () => {
     const items = makeItems(50);
     const mock = createPaginatedMock(items, 50);
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const pagination = api.pagination<{ id: number }>('https://api.example.com/items', { size: 10 });
 
     await pagination.next();
@@ -65,7 +65,7 @@ describe('pagination', () => {
     const items = makeItems(50);
     const mock = createPaginatedMock(items, 50);
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const pagination = api.pagination<{ id: number }>('https://api.example.com/items', { size: 10 });
 
     await pagination.next();
@@ -79,7 +79,7 @@ describe('pagination', () => {
     const items = makeItems(50);
     const mock = createPaginatedMock(items, 50);
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const pagination = api.pagination<{ id: number }>('https://api.example.com/items', { size: 10 });
 
     await pagination.next();
@@ -94,7 +94,7 @@ describe('pagination', () => {
     const items = makeItems(50);
     const mock = createPaginatedMock(items, 50);
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const pagination = api.pagination<{ id: number }>('https://api.example.com/items', { size: 10 });
 
     const result = await pagination.index(3);
@@ -106,7 +106,7 @@ describe('pagination', () => {
     const items = makeItems(50);
     const mock = createPaginatedMock(items, 50);
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const pagination = api.pagination<{ id: number }>('https://api.example.com/items', { size: 10 });
 
     await pagination.index(2);
@@ -120,7 +120,7 @@ describe('pagination', () => {
     const items = makeItems(10);
     const mock = createPaginatedMock(items, 10);
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const pagination = api.pagination<{ id: number }>('https://api.example.com/items', { size: 10 });
 
     const result = await pagination.reload();
@@ -132,7 +132,7 @@ describe('pagination', () => {
     const items = makeItems(25);
     const mock = createPaginatedMock(items, 25);
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const pagination = api.pagination<{ id: number }>('https://api.example.com/items', { size: 10 });
 
     const page0 = await pagination.next();
@@ -146,7 +146,7 @@ describe('pagination', () => {
   it('should handle empty result set', async () => {
     const mock = createPaginatedMock([], 0);
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const pagination = api.pagination<never>('https://api.example.com/items', {
       size: 10,
     });
@@ -171,7 +171,7 @@ describe('pagination', () => {
     } as Response);
 
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const pagination = api.pagination<{ id: number }>('https://api.example.com/items', undefined, {
       params: { status: 'published' },
     });
@@ -187,7 +187,7 @@ describe('pagination', () => {
     const items = makeItems(30);
     const mock = createPaginatedMock(items, 30);
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const pagination = api.pagination<{ id: number }>('https://api.example.com/items', { size: 10 });
 
     expect(pagination.state.currentPage).toBe(1);
@@ -202,7 +202,7 @@ describe('pagination', () => {
     const items = makeItems(50);
     const mock = createPaginatedMock(items, 50);
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const pagination = api.pagination<{ id: number }>('https://api.example.com/items');
 
     await pagination.next();
@@ -215,7 +215,7 @@ describe('pagination', () => {
     const items = makeItems(10);
     const mock = createPaginatedMock(items, 10);
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const order: string[] = [];
 
     api.use(async (_ctx, next) => {
@@ -249,7 +249,7 @@ describe('pagination', () => {
     });
 
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const pagination = api.pagination<{ id: number }>('https://api.example.com/items', {
       size: 10,
       paramNames: { page: 'p', size: 'per_page' },
@@ -275,7 +275,7 @@ describe('pagination', () => {
     } as Response);
 
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const pagination = api.pagination<unknown>('https://api.example.com/items');
     await expect(pagination.next()).rejects.toThrow(/Response returned 500/);
   });
@@ -293,7 +293,7 @@ describe('pagination', () => {
     } as Response);
 
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const pagination = api.pagination<{ id: number }>(
       'https://api.example.com/items',
       { size: 10 },
@@ -312,7 +312,7 @@ describe('pagination', () => {
     const items = makeItems(30);
     const mock = createPaginatedMock(items, 30);
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const pagination = api.pagination<{ id: number }>('https://api.example.com/items', { size: 10 });
 
     const page1 = await pagination.next();
@@ -364,7 +364,7 @@ describe('pagination cursor mode', () => {
   it('should load first page on next()', async () => {
     const mock = createCursorMock([makeItems(10), makeItems(10)]);
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const p = api.pagination<{ id: number }>('https://api.example.com/items', {
       mode: 'cursor',
       size: 10,
@@ -384,7 +384,7 @@ describe('pagination cursor mode', () => {
   it('should go forward then back', async () => {
     const mock = createCursorMock([allCursorItems.slice(0, 3), allCursorItems.slice(3, 6)]);
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const p = api.pagination<{ id: number }>('https://api.example.com/items', {
       mode: 'cursor',
       size: 3,
@@ -405,7 +405,7 @@ describe('pagination cursor mode', () => {
   it('should report next=false when no more pages', async () => {
     const mock = createCursorMock([makeItems(3)]);
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const p = api.pagination<{ id: number }>('https://api.example.com/items', {
       mode: 'cursor',
       size: 3,
@@ -424,7 +424,7 @@ describe('pagination cursor mode', () => {
   it('should throw on index()', () => {
     const mock = createCursorMock([makeItems(3)]);
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const p = api.pagination<{ id: number }>('https://api.example.com/items', {
       mode: 'cursor',
       getNextCursor: (res: unknown) => (res as { next_cursor: string | undefined }).next_cursor,
@@ -436,7 +436,7 @@ describe('pagination cursor mode', () => {
   it('should report cursor state', async () => {
     const mock = createCursorMock([makeItems(3), makeItems(3)]);
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const p = api.pagination<{ id: number }>('https://api.example.com/items', {
       mode: 'cursor',
       size: 3,
@@ -470,7 +470,7 @@ describe('pagination cursor mode', () => {
     } as Response);
 
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const p = api.pagination<{ id: number }>(
       'https://api.example.com/items',
       {
@@ -506,7 +506,7 @@ describe('pagination cursor mode', () => {
     } as Response);
 
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const p = api.pagination<{ id: number }>(
       'https://api.example.com/items',
       {
@@ -555,7 +555,7 @@ describe('pagination offset mode', () => {
     const items = makeItems(50);
     const mock = createOffsetMock(items, 50);
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const p = api.pagination<{ id: number }>('https://api.example.com/items', {
       mode: 'offset',
       size: 10,
@@ -571,7 +571,7 @@ describe('pagination offset mode', () => {
     const items = makeItems(50);
     const mock = createOffsetMock(items, 50);
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const p = api.pagination<{ id: number }>('https://api.example.com/items', {
       mode: 'offset',
       size: 10,
@@ -597,7 +597,7 @@ describe('pagination edge cases', () => {
     } as Response);
 
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const p = api.pagination<{ id: number }>('https://api.example.com/items', {
       size: 10,
     });
@@ -618,7 +618,7 @@ describe('pagination edge cases', () => {
     } as Response);
 
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const p = api.pagination<{ id: number }>('https://api.example.com/items', {
       mode: 'cursor',
       size: 10,
@@ -657,7 +657,7 @@ describe('pagination accumulate mode', () => {
     const items = makeItems(30);
     const mock = createPaginatedMock(items, 30);
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const p = api.pagination<{ id: number }>('https://api.example.com/items', {
       size: 10,
       accumulate: true,
@@ -679,7 +679,7 @@ describe('pagination accumulate mode', () => {
     const items = makeItems(30);
     const mock = createPaginatedMock(items, 30);
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const p = api.pagination<{ id: number }>('https://api.example.com/items', {
       size: 10,
       accumulate: true,
@@ -697,7 +697,7 @@ describe('pagination accumulate mode', () => {
     const items = makeItems(30);
     const mock = createPaginatedMock(items, 30);
     mockFetch(mock);
-    const api = createFetch('https://api.example.com');
+    const api = laihui('https://api.example.com');
     const p = api.pagination<{ id: number }>('https://api.example.com/items', {
       size: 10,
       accumulate: true,
