@@ -38,7 +38,7 @@ export function supportsRequestStreams(): boolean {
 function pickTransport(): ResolvedTransport {
   if (supportsRequestStreams()) return 'fetch-stream';
   console.warn(
-    '[fetxh] Upload progress unavailable: request streams are unsupported. ' + 'Falling back to a progress-less upload.',
+    '[laihui] Upload progress unavailable: request streams are unsupported. ' + 'Falling back to a progress-less upload.',
   );
   return 'fetch-plain';
 }

@@ -1,9 +1,9 @@
-# fetxh
+# laihui
 
 A composable, middleware-driven HTTP client built on the Fetch API.
 
 ```ts
-import { createFetch } from 'fetxh'
+import { createFetch } from 'laihui'
 
 const api = createFetch('https://api.example.com')
 
@@ -40,7 +40,7 @@ const admin = api.extend({
 ## Install
 
 ```bash
-pnpm add fetxh
+pnpm add laihui
 ```
 
 ## Usage
@@ -116,7 +116,7 @@ api.use(async (ctx, next) => {
 #### Timeout
 
 ```ts
-import { timeout } from 'fetxh/middleware/timeout'
+import { timeout } from 'laihui/middleware/timeout'
 
 api.use(timeout({ timeout: 5000 }))
 ```
@@ -124,7 +124,7 @@ api.use(timeout({ timeout: 5000 }))
 #### Retry
 
 ```ts
-import { retry } from 'fetxh/middleware/retry'
+import { retry } from 'laihui/middleware/retry'
 
 api.use(retry({
   limit: 3,
@@ -138,7 +138,7 @@ api.use(retry({
 #### Deduplication
 
 ```ts
-import { dedupe } from 'fetxh/middleware/dedupe'
+import { dedupe } from 'laihui/middleware/dedupe'
 
 api.use(dedupe())
 ```
@@ -146,7 +146,7 @@ api.use(dedupe())
 #### Auth / Token Refresh
 
 ```ts
-import { auth } from 'fetxh/middleware/auth-refresh'
+import { auth } from 'laihui/middleware/auth-refresh'
 
 api.use(auth({
   getToken: () => localStorage.getItem('token'),
@@ -161,7 +161,7 @@ api.use(auth({
 ### Error Handling
 
 ```ts
-import { HTTPError, TimeoutError, RetryError } from 'fetxh'
+import { HTTPError, TimeoutError, RetryError } from 'laihui'
 
 try {
   await api.get('/users').json()
@@ -189,7 +189,7 @@ const admin = api.extend({
 ### Pagination
 
 ```ts
-import 'fetxh/patch/pagination'
+import 'laihui/patch/pagination'
 
 interface Page {
   id: number
@@ -216,7 +216,7 @@ const again = await pages.reload()
 ### Polling
 
 ```ts
-import 'fetxh/patch/poll'
+import 'laihui/patch/poll'
 
 const poll = api.poll<{ status: string }>('/jobs/1', {
   interval: 2000,
@@ -238,7 +238,7 @@ poll.stop()
 ### Download
 
 ```ts
-import 'fetxh/patch/download'
+import 'laihui/patch/download'
 
 const task = api.download('/files/report.pdf', {
   onProgress: ({ transferred, total, percent }) => {
@@ -265,7 +265,7 @@ Downloads run through the middleware pipeline. Pause/resume use HTTP
 ### Upload
 
 ```ts
-import 'fetxh/patch/upload'
+import 'laihui/patch/upload'
 
 const task = api.upload('/files', file, {
   onProgress: ({ transferred, total, percent }) => {
@@ -292,7 +292,7 @@ The XHR transport is an opt-in module to keep the core pure-`fetch` and
 tree-shakable:
 
 ```ts
-import { xhrTransport } from 'fetxh/patch/upload/xhr'
+import { xhrTransport } from 'laihui/patch/upload/xhr'
 
 api.upload('/files', file, {
   transport: 'auto',
@@ -304,7 +304,7 @@ api.upload('/files', file, {
 ### Resource (CRUD)
 
 ```ts
-import 'fetxh/patch/resource'
+import 'laihui/patch/resource'
 
 const users = api.resource('/users')
 
@@ -344,11 +344,11 @@ Returns a `FetchInstance`.
 | `.trace(url, options?)` | TRACE request |
 | `.use(middleware)` | Register a middleware function |
 | `.extend(options)` | Create a new immutable instance |
-| `.pagination(url, config?, options?)` | Pagination helper (requires `import 'fetxh/patch/pagination'`) |
-| `.poll(url, config?)` | Polling helper (requires `import 'fetxh/patch/poll'`) |
-| `.resource(url, config?)` | CRUD helper (requires `import 'fetxh/patch/resource'`) |
-| `.download(url, config?)` | Download task helper (requires `import 'fetxh/patch/download'`) |
-| `.upload(url, file, config?)` | Upload task helper (requires `import 'fetxh/patch/upload'`) |
+| `.pagination(url, config?, options?)` | Pagination helper (requires `import 'laihui/patch/pagination'`) |
+| `.poll(url, config?)` | Polling helper (requires `import 'laihui/patch/poll'`) |
+| `.resource(url, config?)` | CRUD helper (requires `import 'laihui/patch/resource'`) |
+| `.download(url, config?)` | Download task helper (requires `import 'laihui/patch/download'`) |
+| `.upload(url, file, config?)` | Upload task helper (requires `import 'laihui/patch/upload'`) |
 
 ### `FetchOptions`
 
