@@ -36,7 +36,7 @@ function create(options: FetchOptions): FetchInstance {
       ctx.response = await fetch(ctx.request);
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') {
-        throw new AbortError(ctx.request);
+        throw new AbortError(ctx.request, error);
       }
       if (error instanceof TypeError) {
         const cause = error instanceof Error ? error : undefined;

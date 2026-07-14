@@ -5,8 +5,6 @@ import {
   getErrorCode,
   HTTPError,
   NetworkError,
-  RetryError,
-  TimeoutError,
 } from '../../src/errors/index.js';
 
 describe('FetchError', () => {
@@ -35,25 +33,6 @@ describe('AbortError', () => {
     const error = new AbortError(request);
     expect(error.name).toBe('AbortError');
     expect(error.message).toBe('The request was aborted');
-  });
-});
-
-describe('TimeoutError', () => {
-  it('should extend AbortError', () => {
-    const request = new Request('https://example.com');
-    const error = new TimeoutError(request);
-    expect(error.name).toBe('TimeoutError');
-    expect(error instanceof AbortError).toBe(true);
-  });
-});
-
-describe('RetryError', () => {
-  it('should include attempts count', () => {
-    const request = new Request('https://example.com');
-    const error = new RetryError(request, 3);
-    expect(error.name).toBe('RetryError');
-    expect(error.message).toContain('3 attempts');
-    expect(error.attempts).toBe(3);
   });
 });
 

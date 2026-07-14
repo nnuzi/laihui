@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { laihui } from '../../src/core/laihui.js';
-import { AbortError, TimeoutError } from '../../src/errors/index.js';
-import { timeout } from '../../src/middleware/timeout.js';
+import { AbortError } from '../../src/errors/index.js';
+import { TimeoutError, timeout } from '../../src/middleware/timeout.js';
 import { mockFetch, mockResponse } from '../test-utils.js';
 
 describe('timeout', () => {

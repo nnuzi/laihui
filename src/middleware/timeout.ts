@@ -1,6 +1,13 @@
-import { TimeoutError } from '../errors/index.js';
+import { AbortError } from '../errors/index.js';
 import type { Middleware } from '../types/middleware.js';
 import { mergeSignals } from '../utils/signal.js';
+
+export class TimeoutError extends AbortError {
+  constructor(request: Request, override cause?: Error) {
+    super(request, cause);
+    this.name = 'TimeoutError';
+  }
+}
 
 export interface TimeoutOptions {
   timeout: number;
@@ -26,7 +33,7 @@ export function timeout(options: TimeoutOptions): Middleware {
       await next();
     } catch (error) {
       if (timedOut) {
-        throw new TimeoutError(ctx.request);
+        throw new TimeoutError(ctx.request, error instanceof Error ? error : undefined);
       }
       throw error;
     } finally {

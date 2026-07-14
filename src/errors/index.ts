@@ -2,9 +2,10 @@ export class FetchError extends Error {
   constructor(
     message: string,
     public request: Request,
-    public override cause?: Error,
+    public response?: Response,
+    override cause?: Error,
   ) {
-    super(message);
+    super(message, { cause });
     this.name = 'FetchError';
   }
 }
@@ -13,9 +14,10 @@ export class HTTPError extends FetchError {
   constructor(
     message: string,
     request: Request,
-    public response: Response,
+    response: Response,
+    override cause?: Error,
   ) {
-    super(message, request);
+    super(message, request, response, cause);
     this.name = 'HTTPError';
   }
 }
@@ -25,26 +27,8 @@ export class AbortError extends FetchError {
     request: Request,
     override cause?: Error,
   ) {
-    super('The request was aborted', request, cause);
+    super('The request was aborted', request, undefined, cause);
     this.name = 'AbortError';
-  }
-}
-
-export class TimeoutError extends AbortError {
-  constructor(request: Request) {
-    super(request);
-    this.name = 'TimeoutError';
-  }
-}
-
-export class RetryError extends FetchError {
-  constructor(
-    request: Request,
-    public attempts: number,
-    override cause?: Error,
-  ) {
-    super(`Retry failed after ${attempts} attempts`, request, cause);
-    this.name = 'RetryError';
   }
 }
 
@@ -54,7 +38,7 @@ export class NetworkError extends FetchError {
     override cause?: Error,
     public code?: string,
   ) {
-    super('Network request failed', request, cause);
+    super('Network request failed', request, undefined, cause);
     this.name = 'NetworkError';
   }
 }

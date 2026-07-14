@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { laihui } from '../../src/core/laihui.js';
-import { RetryError } from '../../src/errors/index.js';
-import { computeDelay, retry } from '../../src/middleware/retry.js';
+import { computeDelay, retry, RetryError } from '../../src/middleware/retry.js';
 import { mockFetch, mockResponse } from '../test-utils.js';
 
 describe('computeDelay', () => {

@@ -1,5 +1,17 @@
-import { AbortError, RetryError, TimeoutError } from '../errors/index.js';
+import { AbortError, FetchError } from '../errors/index.js';
+import { TimeoutError } from './timeout.js';
 import type { Middleware } from '../types/middleware.js';
+
+export class RetryError extends FetchError {
+  constructor(
+    request: Request,
+    public attempts: number,
+    override cause?: Error,
+  ) {
+    super(`Retry failed after ${attempts} attempts`, request, undefined, cause);
+    this.name = 'RetryError';
+  }
+}
 
 export interface RetryOptions {
   limit?: number;

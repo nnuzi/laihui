@@ -5,8 +5,6 @@ export {
   getErrorCode,
   HTTPError,
   NetworkError,
-  RetryError,
-  TimeoutError,
 } from './errors/index.js';
 export { patch } from './registry.js';
 export type {
