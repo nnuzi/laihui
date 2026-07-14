@@ -16,7 +16,7 @@ describe('createResponse', () => {
       body,
       clone: vi.fn().mockReturnThis(),
       json: vi.fn().mockResolvedValue({ key: 'value' }),
-      text: vi.fn().mockResolvedValue('hello world'),
+      text: vi.fn().mockResolvedValue('{"key":"value"}'),
       blob: vi.fn().mockResolvedValue(new Blob(['blob data'])),
       bytes: vi.fn().mockResolvedValue(new Uint8Array([1, 2, 3])),
       ...overrides,
@@ -31,7 +31,7 @@ describe('createResponse', () => {
   });
 
   it('.text() should return text', async () => {
-    const res = mockResponse();
+    const res = mockResponse({ text: vi.fn().mockResolvedValue('hello world') });
     const fetchRes = createResponse(Promise.resolve(res));
     const text = await fetchRes.text();
     expect(text).toBe('hello world');
@@ -76,7 +76,6 @@ describe('createResponse', () => {
     await fetchRes.bytes();
 
     expect(res.clone).not.toHaveBeenCalled();
-    expect(res.json).toHaveBeenCalled();
     expect(res.text).toHaveBeenCalled();
     expect(res.bytes).toHaveBeenCalled();
   });
@@ -90,12 +89,11 @@ describe('createResponse', () => {
     expect(cloned).toBe(res); // mock clone returns itself
   });
 
-  it('.json() should use native json() when no parseJson provided', async () => {
+  it('.json() should use JSON.parse by default', async () => {
     const res = mockResponse();
     const fetchRes = createResponse(Promise.resolve(res));
     await fetchRes.json();
-    expect(res.json).toHaveBeenCalled();
-    expect(res.text).not.toHaveBeenCalled();
+    expect(res.text).toHaveBeenCalled();
   });
 
   it('.json() should use custom parseJson from response text', async () => {
@@ -123,7 +121,7 @@ describe('createResponse', () => {
   });
 
   it('parseJson should not affect .text()/.blob()', async () => {
-    const res = mockResponse();
+    const res = mockResponse({ text: vi.fn().mockResolvedValue('hello world') });
     const parseJson = vi.fn((t: string) => JSON.parse(t));
     const fetchRes = createResponse(Promise.resolve(res), parseJson);
 

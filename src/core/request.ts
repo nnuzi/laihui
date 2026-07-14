@@ -2,7 +2,7 @@ import type { FetchBodyInit, FetchOptions, JsonValue, URLSearchParamsInit } from
 import { paramsSerializer } from '../utils/paramsSerializer.js';
 import { mergeSignals } from '../utils/signal.js';
 
-export function buildRequest(options: FetchOptions, stringifyJson?: (value: JsonValue) => string): Request {
+export function buildRequest(options: FetchOptions, stringifyJson: (value: JsonValue) => string = JSON.stringify): Request {
   const { baseURL, path, params, headers, json, body, signal, ...rest } = options;
   const bodyJson = json ?? true;
   const resolvedURL = buildURL(baseURL, path, params);
@@ -33,7 +33,7 @@ function buildURL(baseURL?: string, path?: string, params?: URLSearchParamsInit)
 function buildBody(
   body: JsonValue | BodyInit | null | undefined,
   json: boolean,
-  stringifyJson: (value: JsonValue) => string = JSON.stringify,
+  stringifyJson: (value: JsonValue) => string,
 ): BodyInit | undefined {
   if (body == null) return undefined;
   if (json) return stringifyJson(body as JsonValue);

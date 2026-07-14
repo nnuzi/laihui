@@ -52,10 +52,10 @@ describe('dedupe', () => {
   it('should give each caller an independent Response clone', async () => {
     const fetch = vi.fn().mockResolvedValue(
       mockResponse({
-        json: () => Promise.resolve({ data: 'original' }),
+        text: () => Promise.resolve('{"data":"original"}'),
         clone() {
           return mockResponse({
-            json: () => Promise.resolve({ data: 'original' }),
+            text: () => Promise.resolve('{"data":"original"}'),
           });
         },
       }),

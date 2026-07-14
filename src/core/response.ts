@@ -2,17 +2,15 @@ import type { FetchResponse } from '../types/instance.js';
 
 class FetchResponseImpl implements FetchResponse {
   readonly #response: Promise<Response>;
-  readonly #parseJson?: (text: string) => unknown;
+  readonly #parseJson: (text: string) => unknown;
 
-  constructor(response: Promise<Response>, parseJson?: (text: string) => unknown) {
+  constructor(response: Promise<Response>, parseJson: (text: string) => unknown) {
     this.#response = response;
     this.#parseJson = parseJson;
   }
 
   json<T = unknown>(): Promise<T> {
-    return this.#response.then((r) =>
-      this.#parseJson ? r.text().then((t) => this.#parseJson?.(t) as T) : (r.json() as Promise<T>),
-    );
+    return this.#response.then((r) => r.text().then((t) => this.#parseJson(t) as T));
   }
 
   text(): Promise<string> {
@@ -44,6 +42,6 @@ class FetchResponseImpl implements FetchResponse {
   }
 }
 
-export function createResponse(response: Promise<Response>, parseJson?: (text: string) => unknown): FetchResponse {
+export function createResponse(response: Promise<Response>, parseJson: (text: string) => unknown = JSON.parse): FetchResponse {
   return new FetchResponseImpl(response, parseJson);
 }

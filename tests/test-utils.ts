@@ -11,7 +11,7 @@ export function mockResponse(overrides?: Partial<Response>): Response {
     type: 'default' as ResponseType,
     bodyUsed: false,
     json: () => Promise.resolve({}),
-    text: () => Promise.resolve(''),
+    text: () => Promise.resolve('{}'),
     blob: () => Promise.resolve(new Blob()),
     bytes: () => Promise.resolve(new Uint8Array()),
     arrayBuffer: () => Promise.resolve(new ArrayBuffer(0)),

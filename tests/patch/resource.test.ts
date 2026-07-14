@@ -11,7 +11,7 @@ describe('resource', () => {
   it('should GET list on list()', async () => {
     const fetch = vi.fn().mockResolvedValue(
       mockResponse({
-        json: () => Promise.resolve([{ id: 1, name: 'a' }]),
+        text: () => Promise.resolve('[{"id":1,"name":"a"}]'),
       }),
     );
 
@@ -26,7 +26,7 @@ describe('resource', () => {
   it('should GET by id on get()', async () => {
     const fetch = vi.fn().mockResolvedValue(
       mockResponse({
-        json: () => Promise.resolve({ id: 42, name: 'b' }),
+        text: () => Promise.resolve('{"id":42,"name":"b"}'),
       }),
     );
 
@@ -42,7 +42,7 @@ describe('resource', () => {
     const fetch = vi.fn().mockImplementation(async (req) => {
       const body = await req.json();
       return mockResponse({
-        json: () => Promise.resolve({ ...(body as object), id: 1 }),
+        text: () => Promise.resolve(JSON.stringify({ ...(body as object), id: 1 })),
       });
     });
 
@@ -58,7 +58,7 @@ describe('resource', () => {
     const fetch = vi.fn().mockImplementation(async (req) => {
       const body = await req.json();
       return mockResponse({
-        json: () => Promise.resolve({ ...(body as object), id: 7 }),
+        text: () => Promise.resolve(JSON.stringify({ ...(body as object), id: 7 })),
       });
     });
 
@@ -75,7 +75,7 @@ describe('resource', () => {
       mockResponse({
         ok: true,
         status: 204,
-        json: () => Promise.reject(new Error('no body')),
+        text: () => Promise.resolve(''),
       }),
     );
 
@@ -90,7 +90,7 @@ describe('resource', () => {
   it('should support custom buildPath', async () => {
     const fetch = vi.fn().mockResolvedValue(
       mockResponse({
-        json: () => Promise.resolve({ id: 'abc' }),
+        text: () => Promise.resolve('{"id":"abc"}'),
       }),
     );
 
@@ -131,7 +131,7 @@ describe('resource', () => {
   it('should work with baseURL from laihui', async () => {
     const fetch = vi.fn().mockResolvedValue(
       mockResponse({
-        json: () => Promise.resolve({ id: 5 }),
+        text: () => Promise.resolve('{"id":5}'),
       }),
     );
 

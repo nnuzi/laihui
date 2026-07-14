@@ -30,7 +30,7 @@ describe('laihui', () => {
 
   it('should parse JSON response', async () => {
     mockFetch({
-      json: () => Promise.resolve({ data: 'test' }),
+      text: () => Promise.resolve('{"data":"test"}'),
     });
     const api = laihui('');
 

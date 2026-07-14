@@ -1,5 +1,6 @@
 import { AbortError, getErrorCode, HTTPError, NetworkError } from '../errors/index.js';
 import { applyPatches } from '../registry.js';
+import type { Interpolate } from '../types/interpolate.js';
 import type { FetchInstance, FetchResponse } from '../types/instance.js';
 import type { HttpMethod } from '../types/method.js';
 import type { Context, Middleware } from '../types/middleware.js';
@@ -19,15 +20,10 @@ function create(options: FetchOptions): FetchInstance {
   const middlewares: Middleware[] = [];
 
   let _pipeline: ((ctx: Context) => Promise<void>) | undefined;
-  const _interpolate: {
+  const _interpolate: Interpolate = {
     JSON: {
-      stringify?: (value: JsonValue) => string;
-      parse?: (text: string) => unknown;
-    };
-  } = {
-    JSON: {
-      stringify: undefined,
-      parse: undefined,
+      stringify: JSON.stringify,
+      parse: JSON.parse,
     },
   };
 
