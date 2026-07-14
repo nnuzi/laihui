@@ -4,7 +4,7 @@ import type { Resource, ResourceConfig } from '../types/resource.js';
 
 declare module '../types/instance.js' {
   interface FetchInstance {
-    resource: <T>(baseUrl: string, config?: ResourceConfig) => Resource<T>;
+    resource<T>(baseUrl: string, config?: ResourceConfig): Resource<T>;
   }
 }
 

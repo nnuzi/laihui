@@ -6,11 +6,11 @@ import { paramsSerializer } from '../utils/paramsSerializer.js';
 
 declare module '../types/instance.js' {
   interface FetchInstance {
-    pagination: <T>(
+    pagination<T>(
       url: string,
       paginationConfig?: PaginationConfig,
       fetchOptions?: Omit<FetchOptions, 'method' | 'body'>,
-    ) => PaginationHelper<T>;
+    ): PaginationHelper<T>;
   }
 }
 

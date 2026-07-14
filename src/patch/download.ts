@@ -5,7 +5,7 @@ import type { DownloadTask, ProgressData, TransferState, TransferStatus } from '
 
 declare module '../types/instance.js' {
   interface FetchInstance {
-    download: (url: string, config?: DownloadConfig) => DownloadTask;
+    download(url: string, config?: DownloadConfig): DownloadTask;
   }
 }
 

@@ -5,7 +5,7 @@ import type { PollConfig, PollHelper, PollResult } from '../types/poll.js';
 
 declare module '../types/instance.js' {
   interface FetchInstance {
-    poll: <T>(url: string, config?: PollConfig & FetchOptions) => PollHelper<T>;
+    poll<T>(url: string, config?: PollConfig & FetchOptions): PollHelper<T>;
   }
 }
 

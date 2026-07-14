@@ -5,7 +5,7 @@ import type { ProgressData, TransferState, TransferStatus, UploadTask } from '..
 
 declare module '../../types/instance.js' {
   interface FetchInstance {
-    upload: (url: string, file: Blob, config?: UploadConfig) => UploadTask;
+    upload(url: string, file: Blob, config?: UploadConfig): UploadTask;
   }
 }
 
