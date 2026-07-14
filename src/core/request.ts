@@ -2,7 +2,7 @@ import type { FetchBodyInit, FetchOptions, JsonValue, URLSearchParamsInit } from
 import { paramsSerializer } from '../utils/paramsSerializer.js';
 import { mergeSignals } from '../utils/signal.js';
 
-export function buildRequest(options: FetchOptions, stringifyJson: (value: JsonValue) => string = JSON.stringify): Request {
+export function buildRequest(options: FetchOptions, stringifyJson: (value: JsonValue) => string): Request {
   const { baseURL, path, params, headers, json, body, signal, ...rest } = options;
   const bodyJson = json ?? true;
   const resolvedURL = buildURL(baseURL, path, params);

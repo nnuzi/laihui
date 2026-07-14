@@ -25,7 +25,7 @@ describe('createResponse', () => {
 
   it('.json() should return parsed JSON', async () => {
     const res = mockResponse();
-    const fetchRes = createResponse(Promise.resolve(res));
+    const fetchRes = createResponse(Promise.resolve(res), JSON.parse);
     const data = await fetchRes.json<{ key: string }>();
     expect(data).toEqual({ key: 'value' });
   });
@@ -68,7 +68,7 @@ describe('createResponse', () => {
 
   it('body methods should read the response directly without cloning', async () => {
     const res = mockResponse();
-    const fetchRes = createResponse(Promise.resolve(res));
+    const fetchRes = createResponse(Promise.resolve(res), JSON.parse);
 
     await fetchRes.json();
     await fetchRes.text();
@@ -91,7 +91,7 @@ describe('createResponse', () => {
 
   it('.json() should use JSON.parse by default', async () => {
     const res = mockResponse();
-    const fetchRes = createResponse(Promise.resolve(res));
+    const fetchRes = createResponse(Promise.resolve(res), JSON.parse);
     await fetchRes.json();
     expect(res.text).toHaveBeenCalled();
   });

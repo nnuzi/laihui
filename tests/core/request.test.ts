@@ -29,7 +29,7 @@ describe('buildRequest', () => {
   });
 
   it('should set Content-Type for JSON body', () => {
-    const req = buildRequest({ path: 'https://example.com', method: 'POST', body: { key: 'value' }, json: true });
+    const req = buildRequest({ path: 'https://example.com', method: 'POST', body: { key: 'value' }, json: true }, JSON.stringify);
     expect(req.headers.get('Content-Type')).toBe('application/json;charset=UTF-8');
   });
 
@@ -76,7 +76,7 @@ describe('buildRequest', () => {
   });
 
   it('should JSON-stringify a number body by default', () => {
-    const req = buildRequest({ path: 'https://example.com', method: 'POST', body: 42 });
+    const req = buildRequest({ path: 'https://example.com', method: 'POST', body: 42 }, JSON.stringify);
     expect(req.headers.get('Content-Type')).toBe('application/json;charset=UTF-8');
   });
 

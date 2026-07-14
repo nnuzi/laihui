@@ -42,6 +42,6 @@ class FetchResponseImpl implements FetchResponse {
   }
 }
 
-export function createResponse(response: Promise<Response>, parseJson: (text: string) => unknown = JSON.parse): FetchResponse {
+export function createResponse(response: Promise<Response>, parseJson: (text: string) => unknown): FetchResponse {
   return new FetchResponseImpl(response, parseJson);
 }
