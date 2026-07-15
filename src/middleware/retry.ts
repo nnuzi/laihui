@@ -1,6 +1,6 @@
 import { AbortError, FetchError } from '../errors/index.js';
-import { TimeoutError } from './timeout.js';
 import type { Middleware } from '../types/middleware.js';
+import { TimeoutError } from './timeout.js';
 
 export class RetryError extends FetchError {
   constructor(

@@ -3,7 +3,10 @@ import type { Middleware } from '../types/middleware.js';
 import { mergeSignals } from '../utils/signal.js';
 
 export class TimeoutError extends AbortError {
-  constructor(request: Request, override cause?: Error) {
+  constructor(
+    request: Request,
+    override cause?: Error,
+  ) {
     super(request, cause);
     this.name = 'TimeoutError';
   }

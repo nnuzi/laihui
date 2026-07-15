@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  AbortError,
-  FetchError,
-  getErrorCode,
-  HTTPError,
-  NetworkError,
-} from '../../src/errors/index.js';
+import { AbortError, FetchError, getErrorCode, HTTPError, NetworkError } from '../../src/errors/index.js';
 
 describe('FetchError', () => {
   it('should create error with request', () => {

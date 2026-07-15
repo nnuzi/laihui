@@ -29,7 +29,10 @@ describe('buildRequest', () => {
   });
 
   it('should set Content-Type for JSON body', () => {
-    const req = buildRequest({ path: 'https://example.com', method: 'POST', body: { key: 'value' }, json: true }, JSON.stringify);
+    const req = buildRequest(
+      { path: 'https://example.com', method: 'POST', body: { key: 'value' }, json: true },
+      JSON.stringify,
+    );
     expect(req.headers.get('Content-Type')).toBe('application/json;charset=UTF-8');
   });
 

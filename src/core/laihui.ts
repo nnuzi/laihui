@@ -1,10 +1,10 @@
 import { AbortError, getErrorCode, HTTPError, NetworkError } from '../errors/index.js';
 import { applyPatches } from '../registry.js';
-import type { Interpolate } from '../types/interpolate.js';
 import type { FetchInstance, FetchResponse } from '../types/instance.js';
+import type { Interpolate } from '../types/interpolate.js';
 import type { HttpMethod } from '../types/method.js';
 import type { Context, Middleware } from '../types/middleware.js';
-import type { FetchMethodOptions, FetchOptions, JsonValue } from '../types/options.js';
+import type { FetchMethodOptions, FetchOptions } from '../types/options.js';
 import { mergeHeaders } from '../utils/mergeHeaders.js';
 import { compose } from './compose.js';
 import { buildRequest } from './request.js';
