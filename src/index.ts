@@ -19,6 +19,7 @@ export type {
   FetchResponse,
   HttpMethod,
   Middleware,
+  OtelOptions,
   ProgressData,
   RetryOptions,
   TimeoutOptions,

@@ -36,6 +36,7 @@ export function timeout(options: TimeoutOptions): Middleware {
       await next();
     } catch (error) {
       if (timedOut) {
+        ctx.state.otelTimeout = true;
         throw new TimeoutError(ctx.request, error instanceof Error ? error : undefined);
       }
       throw error;

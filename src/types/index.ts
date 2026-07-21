@@ -1,5 +1,6 @@
 export type { AuthOptions } from '../middleware/auth-refresh.js';
 export type { DedupeOptions } from '../middleware/dedupe.js';
+export type { OtelOptions } from '../middleware/otel.js';
 export type { RetryOptions } from '../middleware/retry.js';
 export type { TimeoutOptions } from '../middleware/timeout.js';
 export type { DownloadConfig } from '../patch/download.js';

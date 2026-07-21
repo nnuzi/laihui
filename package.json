@@ -47,6 +47,10 @@
       "types": "./dist/middleware/dedupe.d.ts",
       "import": "./dist/middleware/dedupe.js"
     },
+    "./middleware/otel": {
+      "types": "./dist/middleware/otel.d.ts",
+      "import": "./dist/middleware/otel.js"
+    },
     "./middleware/auth-refresh": {
       "types": "./dist/middleware/auth-refresh.d.ts",
       "import": "./dist/middleware/auth-refresh.js"
@@ -73,8 +77,19 @@
     "format:fix": "biome format --write src/ tests/",
     "prepublishOnly": "pnpm build && pnpm test && pnpm lint"
   },
+  "peerDependencies": {
+    "@opentelemetry/api": "^1.9.0"
+  },
+  "peerDependenciesMeta": {
+    "@opentelemetry/api": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@biomejs/biome": "^2.5.2",
+    "@opentelemetry/api": "^1.9.1",
+    "@opentelemetry/core": "^1.9.0",
+    "@opentelemetry/sdk-trace-base": "^1.9.0",
     "@vitest/coverage-v8": "^3.0.0",
     "typescript": "^5.7.0",
     "vitest": "^3.0.0"

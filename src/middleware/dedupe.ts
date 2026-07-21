@@ -17,6 +17,7 @@ export function dedupe(options?: DedupeOptions): Middleware {
     const existing = inflight.get(key);
 
     if (existing) {
+      ctx.state.otelDeduped = true;
       const res = await existing;
       ctx.response = res.clone();
       return;
