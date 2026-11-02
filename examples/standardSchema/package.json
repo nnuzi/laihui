@@ -1,0 +1,14 @@
+{
+  "name": "laihui-standard-schema-example",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Standalone example of laihui's .json(schema) with zod and Standard Schema",
+  "scripts": {
+    "start": "node index.mjs"
+  },
+  "dependencies": {
+    "laihui": "file:../..",
+    "zod": "^4.6.7"
+  }
+}
