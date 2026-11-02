@@ -1,3 +1,5 @@
+import type { StandardSchemaV1 } from '../types/standardSchema.js';
+
 export class FetchError extends Error {
   constructor(
     message: string,
@@ -40,6 +42,19 @@ export class NetworkError extends FetchError {
   ) {
     super('Network request failed', request, undefined, cause);
     this.name = 'NetworkError';
+  }
+}
+
+export class ValidationError extends FetchError {
+  constructor(
+    message: string,
+    request: Request,
+    response: Response,
+    public readonly issues: ReadonlyArray<StandardSchemaV1.Issue>,
+    cause?: Error,
+  ) {
+    super(message, request, response, cause);
+    this.name = 'ValidationError';
   }
 }
 

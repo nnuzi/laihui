@@ -80,7 +80,7 @@ function create(options: FetchOptions): FetchInstance {
     };
     const request = buildRequest(mergedOptions, _interpolate.JSON.stringify);
 
-    return createResponse(execute(request), _interpolate.JSON.parse);
+    return createResponse(execute(request), _interpolate.JSON.parse, request);
   }
 
   function createMethod(method: HttpMethod) {

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { laihui } from '../../src/core/laihui.js';
 import { AbortError, HTTPError, NetworkError } from '../../src/errors/index.js';
+import type { StandardSchemaV1 } from '../../src/types/standardSchema.js';
 import { mockFetch } from '../test-utils.js';
 
 describe('laihui', () => {
@@ -36,6 +37,27 @@ describe('laihui', () => {
 
     const data = await api.get('https://example.com').json();
     expect(data).toEqual({ data: 'test' });
+  });
+
+  it('should validate JSON response with a Standard Schema', async () => {
+    mockFetch({
+      text: () => Promise.resolve('{"data":"test"}'),
+    });
+    const api = laihui('');
+
+    const schema: StandardSchemaV1<unknown, { data: string }> = {
+      '~standard': {
+        version: 1,
+        vendor: 'test',
+        validate(value) {
+          const data = (value as { data: string }).data.toUpperCase();
+          return { value: { data } };
+        },
+      },
+    };
+
+    const data: { data: string } = await api.get('https://example.com').json(schema);
+    expect(data).toEqual({ data: 'TEST' });
   });
 
   it('should parse text response', async () => {

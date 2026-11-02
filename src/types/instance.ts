@@ -1,8 +1,10 @@
 import type { Middleware } from './middleware.js';
 import type { FetchMethodOptions, FetchOptions } from './options.js';
+import type { StandardSchemaV1 } from './standardSchema.js';
 
 export interface FetchResponse extends PromiseLike<Response> {
   json<T = unknown>(): Promise<T>;
+  json<S extends StandardSchemaV1>(schema: S): Promise<StandardSchemaV1.InferOutput<S>>;
   text(): Promise<string>;
   blob(): Promise<Blob>;
   stream(): Promise<ReadableStream<Uint8Array>>;

@@ -5,6 +5,7 @@ export {
   getErrorCode,
   HTTPError,
   NetworkError,
+  ValidationError,
 } from './errors/index.js';
 export { patch } from './registry.js';
 export type {
@@ -28,3 +29,4 @@ export type {
   UploadConfig,
   UploadTask,
 } from './types/index.js';
+export type { StandardSchemaV1, StandardTypedV1 } from './types/standardSchema.js';

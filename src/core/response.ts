@@ -1,16 +1,45 @@
+import { ValidationError } from '../errors/index.js';
 import type { FetchResponse } from '../types/instance.js';
+import type { StandardSchemaV1 } from '../types/standardSchema.js';
+import { assertStandardSchema } from '../utils/standardSchema.js';
 
 class FetchResponseImpl implements FetchResponse {
   readonly #response: Promise<Response>;
   readonly #parseJson: (text: string) => unknown;
+  readonly #request: Request;
 
-  constructor(response: Promise<Response>, parseJson: (text: string) => unknown) {
+  constructor(response: Promise<Response>, parseJson: (text: string) => unknown, request: Request) {
     this.#response = response;
     this.#parseJson = parseJson;
+    this.#request = request;
   }
 
-  json<T = unknown>(): Promise<T> {
-    return this.#response.then((r) => r.text().then((t) => this.#parseJson(t) as T));
+  json<T = unknown>(): Promise<T>;
+  json<S extends StandardSchemaV1>(schema: S): Promise<StandardSchemaV1.InferOutput<S>>;
+  json(schema?: StandardSchemaV1): Promise<unknown> {
+    return this.#response.then(async (res) => {
+      const parsed = this.#parseJson(await res.text());
+
+      if (schema === undefined) return parsed;
+
+      assertStandardSchema(schema);
+
+      const result = await schema['~standard'].validate(parsed);
+
+      if (typeof result !== 'object' || result === null) {
+        throw new TypeError('laihui: Standard Schema validate() must return a result object.');
+      }
+
+      if (result.issues !== undefined) {
+        if (!Array.isArray(result.issues)) {
+          throw new TypeError('laihui: Standard Schema validate() returned a non-array "issues" value.');
+        }
+
+        throw new ValidationError('Response validation failed', this.#request, res, result.issues);
+      }
+
+      return result.value;
+    });
   }
 
   text(): Promise<string> {
@@ -42,6 +71,10 @@ class FetchResponseImpl implements FetchResponse {
   }
 }
 
-export function createResponse(response: Promise<Response>, parseJson: (text: string) => unknown): FetchResponse {
-  return new FetchResponseImpl(response, parseJson);
+export function createResponse(
+  response: Promise<Response>,
+  parseJson: (text: string) => unknown,
+  request: Request,
+): FetchResponse {
+  return new FetchResponseImpl(response, parseJson, request);
 }

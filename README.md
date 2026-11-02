@@ -93,6 +93,33 @@ const user = await users.get(1).json()
 const created = await users.create({ name: 'Alice' }).json()
 ```
 
+### Schema Validation
+
+`.json(schema)` accepts any [Standard Schema](https://standardschema.dev) compatible validator and infers the return type. No validation library is bundled — bring your own.
+
+```ts
+import { z } from 'zod'
+
+const User = z.object({ id: z.number(), name: z.string() })
+
+const user = await api.get('/users/1').json(User)
+//    ^? { id: number; name: string }
+```
+
+Validation failures throw a `ValidationError` containing the Standard Schema issues:
+
+```ts
+import { ValidationError } from 'laihui'
+
+try {
+  await api.get('/users/1').json(User)
+} catch (error) {
+  if (error instanceof ValidationError) {
+    console.error(error.issues)
+  }
+}
+```
+
 ### Error Handling
 
 ```ts
@@ -152,6 +179,7 @@ Thenable (awaitable to `Response` directly) with typed helpers:
 ```ts
 interface FetchResponse extends PromiseLike<Response> {
   json: <T = unknown>() => Promise<T>
+  json: <S extends StandardSchemaV1>(schema: S) => Promise<StandardSchemaV1.InferOutput<S>>
   text: () => Promise<string>
   blob: () => Promise<Blob>
   stream: () => Promise<ReadableStream<Uint8Array>>
@@ -168,4 +196,5 @@ interface FetchResponse extends PromiseLike<Response> {
 | `HTTPError` | `FetchError` | Non-ok response, has `.response` |
 | `AbortError` | `FetchError` | Request was aborted |
 | `NetworkError` | `FetchError` | Network failure, has optional `.code` |
+| `ValidationError` | `FetchError` | Response payload failed schema validation, has `.issues` |
 | `...` | `...` | Errors from built-in middleware (e.g. `TimeoutError`, `RetryError`) |
