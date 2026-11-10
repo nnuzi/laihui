@@ -1,7 +1,16 @@
 {
   "name": "laihui",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A composable, middleware-driven HTTP client built on the Fetch API",
+  "author": "nnuzi <lihroff@icloud.com>",
+  "homepage": "https://github.com/nnuzi/laihui",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nnuzi/laihui.git"
+  },
+  "bugs": {
+    "url": "https://github.com/nnuzi/laihui/issues"
+  },
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",
@@ -31,10 +40,6 @@
       "types": "./dist/patch/upload/index.d.ts",
       "import": "./dist/patch/upload/index.js"
     },
-    "./patch/upload/xhr": {
-      "types": "./dist/patch/upload/xhr.d.ts",
-      "import": "./dist/patch/upload/xhr.js"
-    },
     "./middleware/retry": {
       "types": "./dist/middleware/retry.d.ts",
       "import": "./dist/middleware/retry.js"
@@ -63,10 +68,12 @@
     "access": "public"
   },
   "files": [
-    "dist"
+    "dist",
+    "CHANGELOG.md"
   ],
   "scripts": {
-    "build": "tsc",
+    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
+    "build": "pnpm clean && tsc",
     "dev": "tsc --watch",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -102,6 +109,9 @@
   "keywords": [
     "fetch",
     "http-client",
-    "middleware"
+    "middleware",
+    "opentelemetry",
+    "standard-schema",
+    "typescript"
   ]
 }

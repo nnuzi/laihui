@@ -8,6 +8,9 @@ A composable, patchable HTTP client built on the Fetch API.
 
 - **Middleware** — Async composable onion pipeline
 - **Patch design** — Tree-shakable sub-path imports for optional features
+- **Standard Schema** — Bring-your-own response validation with type inference
+- **Transfers** — Download and upload with progress events
+- **Observability** — Optional OpenTelemetry tracing
 - **Zero dependencies** — Core has no runtime deps
 - **TypeScript** — Full type defined with generics
 - **Customizable** — With custom middleware, patches, and derived instances
@@ -71,6 +74,33 @@ import { dedupe } from 'laihui/middleware/dedupe'
 api.use(dedupe())
 ```
 
+Built-in middleware:
+
+| Import | Description |
+|--------|-------------|
+| `laihui/middleware/retry` | Retry failed requests with backoff |
+| `laihui/middleware/timeout` | Abort requests after a deadline |
+| `laihui/middleware/dedupe` | Deduplicate concurrent identical requests |
+| `laihui/middleware/auth-refresh` | Attach a token and refresh on `401` |
+| `laihui/middleware/otel` | OpenTelemetry spans and context propagation |
+
+```ts
+import { auth } from 'laihui/middleware/auth-refresh'
+import { otel } from 'laihui/middleware/otel'
+
+api.use(auth({
+  getToken: () => localStorage.getItem('token'),
+  refreshToken: async () => {
+    const { token } = await fetch('/auth/refresh', { method: 'POST' }).then((r) => r.json())
+    localStorage.setItem('token', token)
+    return token
+  },
+}))
+
+// Requires @opentelemetry/api (optional peer dependency)
+api.use(otel({ tracerName: 'my-service' }))
+```
+
 ### Patches
 
 Optional features augmenting the instance via side-effect imports. You can follow the same pattern to attach your own methods:
@@ -91,6 +121,28 @@ const users = api.resource('/users')
 const list = await users.list().json()
 const user = await users.get(1).json()
 const created = await users.create({ name: 'Alice' }).json()
+```
+
+Polling, downloads, and uploads are available as patches too:
+
+```ts
+import 'laihui/patch/poll'
+import 'laihui/patch/download'
+import 'laihui/patch/upload'
+
+const job = api.poll<{ status: string }>('/jobs/42', {
+  interval: 1000,
+  condition: (data) => (data as { status: string }).status === 'done',
+})
+job.on('data', console.log).start()
+
+const file = await api.download('/files/report.pdf', {
+  onProgress: ({ percent }) => console.log(`${percent}%`),
+})
+
+const res = await api.upload('/files', new Blob(['hello']), {
+  onProgress: ({ percent }) => console.log(`${percent}%`),
+})
 ```
 
 ### Schema Validation
