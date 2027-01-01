@@ -18,7 +18,8 @@ class FetchResponseImpl implements FetchResponse {
   json<S extends StandardSchemaV1>(schema: S): Promise<StandardSchemaV1.InferOutput<S>>;
   json(schema?: StandardSchemaV1): Promise<unknown> {
     return this.#response.then(async (res) => {
-      const parsed = this.#parseJson(await res.text());
+      const text = await res.text();
+      const parsed = text === '' ? undefined : this.#parseJson(text);
 
       if (schema === undefined) return parsed;
 
@@ -51,7 +52,15 @@ class FetchResponseImpl implements FetchResponse {
   }
 
   stream(): Promise<ReadableStream<Uint8Array>> {
-    return this.#response.then((r) => r.body ?? new ReadableStream<Uint8Array>());
+    return this.#response.then(
+      (r) =>
+        r.body ??
+        new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.close();
+          },
+        }),
+    );
   }
 
   bytes(): Promise<Uint8Array> {
