@@ -16,8 +16,7 @@ export function paramsSerializer(params?: URLSearchParamsInit): string | undefin
       }
     }
   } else {
-    for (const key of Object.keys(params)) {
-      const value = (params as Record<string, URLSearchParamsValue>)[key];
+    for (const [key, value] of Object.entries(params)) {
       if (value !== undefined && value !== null) {
         usp.append(key, String(value));
       }

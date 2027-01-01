@@ -2,7 +2,7 @@ import type { FetchBodyInit, FetchOptions, JsonValue, URLSearchParamsInit } from
 import { paramsSerializer } from '../utils/paramsSerializer.js';
 import { mergeSignals } from '../utils/signal.js';
 
-const ABSOLUTE_URL_PATTERN = /^(?:[a-zA-Z][a-zA-Z\d+\-.]*:)?\/\//;
+const ABSOLUTE_URL_PATTERN = /^(?:[a-zA-Z][a-zA-Z\d+\-.]*:|\/\/)/;
 const SCHEME_PATTERN = /^[a-zA-Z][a-zA-Z\d+\-.]*:/;
 
 function isNonJsonBodyInit(body: unknown): body is Exclude<BodyInit, string> {
@@ -25,11 +25,11 @@ export function buildRequest(options: FetchOptions, stringifyJson: (value: JsonV
   const init: RequestInit = {
     headers: reqHeaders,
     body: reqBody,
-    signal: mergeSignals(options.signal),
+    signal: mergeSignals(signal),
     ...rest,
   };
 
-  if (reqBody instanceof ReadableStream) {
+  if (typeof ReadableStream !== 'undefined' && reqBody instanceof ReadableStream) {
     (init as RequestInit & { duplex: 'half' }).duplex = 'half';
   }
 
@@ -38,23 +38,23 @@ export function buildRequest(options: FetchOptions, stringifyJson: (value: JsonV
 
 function buildURL(baseURL?: string, path?: string, params?: URLSearchParamsInit): string {
   let result: string;
-  if (path?.startsWith('//') && baseURL && SCHEME_PATTERN.test(baseURL)) {
+  if (!path) {
+    result = baseURL ?? '';
+  } else if (path.startsWith('//') && baseURL && SCHEME_PATTERN.test(baseURL)) {
     result = new URL(path, baseURL).toString();
-  } else if (path && ABSOLUTE_URL_PATTERN.test(path)) {
+  } else if (ABSOLUTE_URL_PATTERN.test(path) || !baseURL) {
     result = path;
-  } else if (baseURL && path) {
+  } else {
     result =
       path.startsWith('?') || path.startsWith('#')
         ? baseURL + path
         : `${baseURL.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`;
-  } else {
-    result = path ?? baseURL ?? '';
   }
 
   const query = paramsSerializer(params);
   if (!query) return result;
 
-  const normalizedQuery = query.startsWith('?') ? query.slice(1) : query;
+  const normalizedQuery = query.replace(/^[?&]+/, '');
   if (!normalizedQuery) return result;
 
   const hashIndex = result.indexOf('#');
@@ -76,7 +76,7 @@ function buildBody(
 }
 
 function buildHeaders(headerInit?: HeadersInit, body?: FetchBodyInit, json?: boolean): HeadersInit | undefined {
-  if (!body) return headerInit;
+  if (body == null) return headerInit;
 
   const inferred = inferContentType(body, json);
   if (!inferred) {
@@ -94,10 +94,10 @@ function inferContentType(body: FetchBodyInit, json?: boolean): [string, string]
   if (json) {
     return ['Content-Type', 'application/json;charset=UTF-8'];
   }
-  if (body instanceof URLSearchParams) {
+  if (typeof URLSearchParams !== 'undefined' && body instanceof URLSearchParams) {
     return ['Content-Type', 'application/x-www-form-urlencoded;charset=UTF-8'];
   }
-  if (body instanceof Blob && body.type) {
+  if (typeof Blob !== 'undefined' && body instanceof Blob && body.type) {
     return ['Content-Type', body.type];
   }
   if (typeof body === 'string') {

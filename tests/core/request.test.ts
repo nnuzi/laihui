@@ -208,4 +208,36 @@ describe('buildRequest', () => {
       'https://example.com/path?existing=1&added=2#top',
     );
   });
+
+  it('should resolve empty path to baseURL', () => {
+    const req = buildRequest({ path: '', baseURL: 'https://api.example.com/items' }, JSON.stringify);
+    expect(req.url).toBe('https://api.example.com/items');
+  });
+
+  it('should override baseURL with non-http scheme URLs like data:', () => {
+    const dataUrl = 'data:text/plain;base64,SGVsbG8=';
+    const req = buildRequest({ path: dataUrl, baseURL: 'https://api.example.com' }, JSON.stringify);
+    expect(req.url).toBe(dataUrl);
+  });
+
+  it('should strip leading & from raw query string params', () => {
+    expect(buildRequest({ path: 'https://example.com/path', params: '&foo=1' }, JSON.stringify).url).toBe(
+      'https://example.com/path?foo=1',
+    );
+    expect(buildRequest({ path: 'https://example.com/path?a=0', params: '&&foo=1' }, JSON.stringify).url).toBe(
+      'https://example.com/path?a=0&foo=1',
+    );
+  });
+
+  it('should set Content-Type and serialize falsy JSON primitives', async () => {
+    for (const [body, expected] of [
+      [false, 'false'],
+      [0, '0'],
+      ['', '""'],
+    ] as const) {
+      const req = buildRequest({ path: 'https://example.com', method: 'POST', body }, JSON.stringify);
+      expect(req.headers.get('Content-Type')).toBe('application/json;charset=UTF-8');
+      expect(await req.text()).toBe(expected);
+    }
+  });
 });
