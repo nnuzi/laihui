@@ -62,11 +62,13 @@ describe('createResponse', () => {
     expect(stream).toBeInstanceOf(ReadableStream);
   });
 
-  it('.stream() should return a default ReadableStream when body is null', async () => {
+  it('.stream() should return a closed ReadableStream when body is null', async () => {
     const res = mockResponse({ body: null });
     const fetchRes = create(res);
     const stream = await fetchRes.stream();
     expect(stream).toBeInstanceOf(ReadableStream);
+    const reader = stream.getReader();
+    await expect(reader.read()).resolves.toEqual({ done: true, value: undefined });
   });
 
   it('.bytes() should return Uint8Array', async () => {
@@ -267,5 +269,70 @@ describe('createResponse', () => {
 
     await expect(fetchRes.json(schema)).rejects.toBeInstanceOf(SyntaxError);
     expect(validate).not.toHaveBeenCalled();
+  });
+
+  it('.json() should return undefined for empty body without calling parseJson', async () => {
+    const res = mockResponse({ text: vi.fn().mockResolvedValue('') });
+    const parseJson = vi.fn((t: string) => JSON.parse(t));
+    const fetchRes = create(res, parseJson);
+
+    await expect(fetchRes.json()).resolves.toBeUndefined();
+    expect(parseJson).not.toHaveBeenCalled();
+  });
+
+  it('.json(schema) should validate undefined for empty body', async () => {
+    const res = mockResponse({ text: vi.fn().mockResolvedValue('') });
+    const validate = vi.fn((value: unknown) =>
+      value === undefined ? { value: 'empty' } : { issues: [{ message: 'expected empty' }] },
+    );
+    const schema = fakeSchema(validate);
+    const fetchRes = create(res);
+
+    await expect(fetchRes.json(schema)).resolves.toBe('empty');
+    expect(validate).toHaveBeenCalledWith(undefined);
+
+    const rejectingSchema = fakeSchema(() => ({ issues: [{ message: 'value required' }] }));
+    await expect(create(res).json(rejectingSchema)).rejects.toBeInstanceOf(ValidationError);
+  });
+
+  it('.json(schema) should reject invalid schema before reading response body', async () => {
+    const text = vi.fn().mockResolvedValue('{"key":"value"}');
+    const res = mockResponse({ text });
+    const fetchRes = create(res);
+
+    await expect(fetchRes.json({} as unknown as StandardSchemaV1)).rejects.toThrow(TypeError);
+    expect(text).not.toHaveBeenCalled();
+  });
+
+  it('.json() should return undefined for whitespace-only body without calling parseJson', async () => {
+    const res = mockResponse({ text: vi.fn().mockResolvedValue('  \r\n  ') });
+    const parseJson = vi.fn((t: string) => JSON.parse(t));
+    const fetchRes = create(res, parseJson);
+
+    await expect(fetchRes.json()).resolves.toBeUndefined();
+    expect(parseJson).not.toHaveBeenCalled();
+  });
+
+  it('.bytes() should fall back to arrayBuffer() when response.bytes is unavailable', async () => {
+    const arrayBuffer = vi.fn().mockResolvedValue(new Uint8Array([4, 5, 6]).buffer);
+    const res = mockResponse({
+      bytes: undefined as unknown as Response['bytes'],
+      arrayBuffer,
+    });
+    const fetchRes = create(res);
+
+    await expect(fetchRes.bytes()).resolves.toEqual(new Uint8Array([4, 5, 6]));
+    expect(arrayBuffer).toHaveBeenCalledTimes(1);
+  });
+
+  it('.json(schema) should resolve lazy request getter for ValidationError', async () => {
+    const res = mockResponse();
+    const updatedRequest = new Request('http://localhost/updated');
+    const schema = fakeSchema(() => ({ issues: [{ message: 'invalid' }] }));
+    const fetchRes = createResponse(Promise.resolve(res), JSON.parse, () => updatedRequest);
+
+    const err = await fetchRes.json(schema).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ValidationError);
+    expect((err as ValidationError).request).toBe(updatedRequest);
   });
 });
