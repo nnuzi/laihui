@@ -1,4 +1,4 @@
-import { AbortError, getErrorCode, HTTPError, NetworkError } from '../errors/index.js';
+import { AbortError, FetchError, getErrorCode, HTTPError, NetworkError } from '../errors/index.js';
 import { applyPatches } from '../registry.js';
 import type { FetchInstance, FetchResponse } from '../types/instance.js';
 import type { Interpolate } from '../types/interpolate.js';
@@ -6,15 +6,23 @@ import type { HttpMethod } from '../types/method.js';
 import type { Context, Middleware } from '../types/middleware.js';
 import type { FetchMethodOptions, FetchOptions } from '../types/options.js';
 import { mergeHeaders } from '../utils/mergeHeaders.js';
+import { mergeSignals } from '../utils/signal.js';
 import { compose } from './compose.js';
 import { buildRequest } from './request.js';
 import { createResponse } from './response.js';
 
-export function laihui(baseURL: string): FetchInstance {
+export function laihui(baseURL = ''): FetchInstance {
   return create({ baseURL });
 }
 
 const noopNext = async () => {};
+
+function combineSignals(base?: AbortSignal | AbortSignal[], override?: AbortSignal | AbortSignal[]): AbortSignal | undefined {
+  const signals: AbortSignal[] = [];
+  if (base) signals.push(...(Array.isArray(base) ? base : [base]));
+  if (override) signals.push(...(Array.isArray(override) ? override : [override]));
+  return mergeSignals(signals);
+}
 
 function create(options: FetchOptions): FetchInstance {
   const middlewares: Middleware[] = [];
@@ -28,11 +36,17 @@ function create(options: FetchOptions): FetchInstance {
   };
 
   const fetchHandler: Middleware = async (ctx) => {
+    if (ctx.request.bodyUsed) {
+      throw new TypeError('Cannot execute fetch with a Request whose body has already been used');
+    }
     try {
       ctx.response = await fetch(ctx.request);
     } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') {
-        throw new AbortError(ctx.request, error);
+      if (
+        ctx.request.signal.aborted ||
+        (error instanceof DOMException && (error.name === 'AbortError' || error.name === 'TimeoutError'))
+      ) {
+        throw new AbortError(ctx.request, error instanceof Error ? error : undefined);
       }
       if (error instanceof TypeError) {
         const cause = error instanceof Error ? error : undefined;
@@ -53,18 +67,16 @@ function create(options: FetchOptions): FetchInstance {
     return _pipeline;
   }
 
-  async function execute(request: Request): Promise<Response> {
-    const context: Context = {
-      request,
-      state: {},
-    };
-
+  async function execute(context: Context): Promise<Response> {
     await pipe()(context);
 
-    const response = context.response as Response;
+    const response = context.response;
+    if (!response) {
+      throw new FetchError('Middleware pipeline completed without producing a response', context.request);
+    }
 
     if (!response.ok) {
-      throw new HTTPError(`Response returned ${response.status}`, request, response);
+      throw new HTTPError(`Response returned ${response.status}`, context.request, response);
     }
 
     return response;
@@ -77,10 +89,15 @@ function create(options: FetchOptions): FetchInstance {
       path,
       method,
       headers: mergeHeaders(newOptions?.headers, options.headers),
+      signal: combineSignals(options.signal, newOptions?.signal),
     };
-    const request = buildRequest(mergedOptions, _interpolate.JSON.stringify);
+    const initialRequest = buildRequest(mergedOptions, _interpolate.JSON.stringify);
+    const context: Context = {
+      request: initialRequest,
+      state: {},
+    };
 
-    return createResponse(execute(request), _interpolate.JSON.parse, request);
+    return createResponse(execute(context), _interpolate.JSON.parse, initialRequest);
   }
 
   function createMethod(method: HttpMethod) {
@@ -94,7 +111,12 @@ function create(options: FetchOptions): FetchInstance {
   }
 
   function extend(opt: FetchOptions): FetchInstance {
-    const child = create({ ...options, ...opt });
+    const child = create({
+      ...options,
+      ...opt,
+      headers: mergeHeaders(opt.headers, options.headers),
+      signal: combineSignals(options.signal, opt.signal),
+    });
     for (const mw of middlewares) {
       child.use(mw);
     }
