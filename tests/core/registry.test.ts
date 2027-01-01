@@ -64,4 +64,40 @@ describe('registry', () => {
     expect(factory).toHaveBeenCalledTimes(1);
     expect(factory).toHaveBeenCalledWith(api);
   });
+
+  it('should skip redundant re-application when registering the same patch function again', async () => {
+    const { applyPatches, patch } = await import('../../src/registry.js');
+
+    const api = {} as FetchInstance;
+    applyPatches(api);
+
+    const factory = vi.fn();
+    patch('same-fn', factory);
+    patch('same-fn', factory);
+
+    expect(factory).toHaveBeenCalledTimes(1);
+  });
+
+  it('should throw TypeError when patch factory is not a function', async () => {
+    const { patch } = await import('../../src/registry.js');
+    expect(() => patch('bad', null as unknown as (api: FetchInstance) => void)).toThrow(TypeError);
+  });
+
+  it('should prune dead WeakRef entries during patch()', async () => {
+    const { applyPatches, patch } = await import('../../src/registry.js');
+
+    const api = {} as FetchInstance;
+    applyPatches(api);
+
+    const derefSpy = vi.spyOn(WeakRef.prototype, 'deref').mockReturnValueOnce(undefined);
+    const first = vi.fn();
+    patch('prune-first', first);
+    expect(first).not.toHaveBeenCalled();
+
+    derefSpy.mockRestore();
+
+    const second = vi.fn();
+    patch('prune-second', second);
+    expect(second).not.toHaveBeenCalled();
+  });
 });
