@@ -41,4 +41,20 @@ describe('paramsSerializer', () => {
   it('URL-encodes keys and values', () => {
     expect(paramsSerializer({ 'foo bar': 'baz qux' })).toBe('foo+bar=baz+qux');
   });
+
+  it('skips null and undefined values in objects while preserving falsy values', () => {
+    expect(paramsSerializer({ a: undefined, b: null, c: 0, d: false, e: '' })).toBe('c=0&d=false&e=');
+  });
+
+  it('skips null and undefined values in iterables while preserving falsy values', () => {
+    expect(
+      paramsSerializer([
+        ['a', undefined],
+        ['b', null],
+        ['c', 0],
+        ['d', false],
+        ['e', ''],
+      ]),
+    ).toBe('c=0&d=false&e=');
+  });
 });

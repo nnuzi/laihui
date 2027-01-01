@@ -21,8 +21,10 @@ export type FetchOptions = Omit<RequestInit, 'signal' | 'body'> & {
   signal?: AbortSignal | AbortSignal[];
 };
 
+export type URLSearchParamsValue = string | number | boolean | null | undefined;
+
 export type URLSearchParamsInit =
   | string
   | URLSearchParams
-  | Iterable<[string, string | number | boolean]>
-  | Record<string, string | number | boolean>;
+  | Iterable<[string, URLSearchParamsValue]>
+  | Record<string, URLSearchParamsValue>;

@@ -2,9 +2,22 @@ import type { FetchBodyInit, FetchOptions, JsonValue, URLSearchParamsInit } from
 import { paramsSerializer } from '../utils/paramsSerializer.js';
 import { mergeSignals } from '../utils/signal.js';
 
+const ABSOLUTE_URL_PATTERN = /^(?:[a-zA-Z][a-zA-Z\d+\-.]*:|\/\/)/;
+const SCHEME_PATTERN = /^[a-zA-Z][a-zA-Z\d+\-.]*:/;
+
+function isNonJsonBodyInit(body: unknown): body is Exclude<BodyInit, string> {
+  if (typeof body !== 'object' || body === null) return false;
+  if (typeof FormData !== 'undefined' && body instanceof FormData) return true;
+  if (typeof URLSearchParams !== 'undefined' && body instanceof URLSearchParams) return true;
+  if (typeof Blob !== 'undefined' && body instanceof Blob) return true;
+  if (body instanceof ArrayBuffer || ArrayBuffer.isView(body)) return true;
+  if (typeof ReadableStream !== 'undefined' && body instanceof ReadableStream) return true;
+  return false;
+}
+
 export function buildRequest(options: FetchOptions, stringifyJson: (value: JsonValue) => string): Request {
   const { baseURL, path, params, headers, json, body, signal, ...rest } = options;
-  const bodyJson = json ?? true;
+  const bodyJson = (json ?? true) && !isNonJsonBodyInit(body);
   const resolvedURL = buildURL(baseURL, path, params);
   const reqBody = buildBody(body, bodyJson, stringifyJson);
   const reqHeaders = buildHeaders(headers, body, bodyJson);
@@ -12,11 +25,11 @@ export function buildRequest(options: FetchOptions, stringifyJson: (value: JsonV
   const init: RequestInit = {
     headers: reqHeaders,
     body: reqBody,
-    signal: mergeSignals(options.signal),
+    signal: mergeSignals(signal),
     ...rest,
   };
 
-  if (reqBody instanceof ReadableStream) {
+  if (typeof ReadableStream !== 'undefined' && reqBody instanceof ReadableStream) {
     (init as RequestInit & { duplex: 'half' }).duplex = 'half';
   }
 
@@ -24,10 +37,32 @@ export function buildRequest(options: FetchOptions, stringifyJson: (value: JsonV
 }
 
 function buildURL(baseURL?: string, path?: string, params?: URLSearchParamsInit): string {
-  let result = baseURL && path ? baseURL + path : (path ?? baseURL ?? '');
+  let result: string;
+  if (!path) {
+    result = baseURL ?? '';
+  } else if (path.startsWith('//') && baseURL && SCHEME_PATTERN.test(baseURL)) {
+    result = new URL(path, baseURL).toString();
+  } else if (ABSOLUTE_URL_PATTERN.test(path) || !baseURL) {
+    result = path;
+  } else {
+    result =
+      path.startsWith('?') || path.startsWith('#')
+        ? baseURL + path
+        : `${baseURL.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`;
+  }
+
   const query = paramsSerializer(params);
-  if (query) result += query.startsWith('?') ? query : `?${query}`;
-  return result;
+  if (!query) return result;
+
+  const normalizedQuery = query.replace(/^[?&]+/, '');
+  if (!normalizedQuery) return result;
+
+  const hashIndex = result.indexOf('#');
+  const base = hashIndex === -1 ? result : result.slice(0, hashIndex);
+  const hash = hashIndex === -1 ? '' : result.slice(hashIndex);
+  const separator = !base.includes('?') ? '?' : base.endsWith('?') || base.endsWith('&') ? '' : '&';
+
+  return `${base}${separator}${normalizedQuery}${hash}`;
 }
 
 function buildBody(
@@ -41,7 +76,7 @@ function buildBody(
 }
 
 function buildHeaders(headerInit?: HeadersInit, body?: FetchBodyInit, json?: boolean): HeadersInit | undefined {
-  if (!body) return headerInit;
+  if (body == null) return headerInit;
 
   const inferred = inferContentType(body, json);
   if (!inferred) {
@@ -59,10 +94,10 @@ function inferContentType(body: FetchBodyInit, json?: boolean): [string, string]
   if (json) {
     return ['Content-Type', 'application/json;charset=UTF-8'];
   }
-  if (body instanceof URLSearchParams) {
+  if (typeof URLSearchParams !== 'undefined' && body instanceof URLSearchParams) {
     return ['Content-Type', 'application/x-www-form-urlencoded;charset=UTF-8'];
   }
-  if (body instanceof Blob && body.type) {
+  if (typeof Blob !== 'undefined' && body instanceof Blob && body.type) {
     return ['Content-Type', body.type];
   }
   if (typeof body === 'string') {
