@@ -2,9 +2,22 @@ import type { FetchBodyInit, FetchOptions, JsonValue, URLSearchParamsInit } from
 import { paramsSerializer } from '../utils/paramsSerializer.js';
 import { mergeSignals } from '../utils/signal.js';
 
+const ABSOLUTE_URL_PATTERN = /^(?:[a-zA-Z][a-zA-Z\d+\-.]*:)?\/\//;
+const SCHEME_PATTERN = /^[a-zA-Z][a-zA-Z\d+\-.]*:/;
+
+function isNonJsonBodyInit(body: unknown): body is Exclude<BodyInit, string> {
+  if (typeof body !== 'object' || body === null) return false;
+  if (typeof FormData !== 'undefined' && body instanceof FormData) return true;
+  if (typeof URLSearchParams !== 'undefined' && body instanceof URLSearchParams) return true;
+  if (typeof Blob !== 'undefined' && body instanceof Blob) return true;
+  if (body instanceof ArrayBuffer || ArrayBuffer.isView(body)) return true;
+  if (typeof ReadableStream !== 'undefined' && body instanceof ReadableStream) return true;
+  return false;
+}
+
 export function buildRequest(options: FetchOptions, stringifyJson: (value: JsonValue) => string): Request {
   const { baseURL, path, params, headers, json, body, signal, ...rest } = options;
-  const bodyJson = json ?? true;
+  const bodyJson = (json ?? true) && !isNonJsonBodyInit(body);
   const resolvedURL = buildURL(baseURL, path, params);
   const reqBody = buildBody(body, bodyJson, stringifyJson);
   const reqHeaders = buildHeaders(headers, body, bodyJson);
@@ -24,10 +37,32 @@ export function buildRequest(options: FetchOptions, stringifyJson: (value: JsonV
 }
 
 function buildURL(baseURL?: string, path?: string, params?: URLSearchParamsInit): string {
-  let result = baseURL && path ? baseURL + path : (path ?? baseURL ?? '');
+  let result: string;
+  if (path?.startsWith('//') && baseURL && SCHEME_PATTERN.test(baseURL)) {
+    result = new URL(path, baseURL).toString();
+  } else if (path && ABSOLUTE_URL_PATTERN.test(path)) {
+    result = path;
+  } else if (baseURL && path) {
+    result =
+      path.startsWith('?') || path.startsWith('#')
+        ? baseURL + path
+        : `${baseURL.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`;
+  } else {
+    result = path ?? baseURL ?? '';
+  }
+
   const query = paramsSerializer(params);
-  if (query) result += query.startsWith('?') ? query : `?${query}`;
-  return result;
+  if (!query) return result;
+
+  const normalizedQuery = query.startsWith('?') ? query.slice(1) : query;
+  if (!normalizedQuery) return result;
+
+  const hashIndex = result.indexOf('#');
+  const base = hashIndex === -1 ? result : result.slice(0, hashIndex);
+  const hash = hashIndex === -1 ? '' : result.slice(hashIndex);
+  const separator = !base.includes('?') ? '?' : base.endsWith('?') || base.endsWith('&') ? '' : '&';
+
+  return `${base}${separator}${normalizedQuery}${hash}`;
 }
 
 function buildBody(
