@@ -1,4 +1,4 @@
-import { AbortError, getErrorCode, HTTPError, NetworkError } from '../errors/index.js';
+import { AbortError, FetchError, getErrorCode, HTTPError, NetworkError } from '../errors/index.js';
 import { applyPatches } from '../registry.js';
 import type { FetchInstance, FetchResponse } from '../types/instance.js';
 import type { Interpolate } from '../types/interpolate.js';
@@ -6,18 +6,34 @@ import type { HttpMethod } from '../types/method.js';
 import type { Context, Middleware } from '../types/middleware.js';
 import type { FetchMethodOptions, FetchOptions } from '../types/options.js';
 import { mergeHeaders } from '../utils/mergeHeaders.js';
+import { mergeSignals } from '../utils/signal.js';
 import { compose } from './compose.js';
 import { buildRequest } from './request.js';
 import { createResponse } from './response.js';
 
-export function laihui(baseURL: string): FetchInstance {
+export function laihui(baseURL = ''): FetchInstance {
   return create({ baseURL });
 }
 
-const noopNext = async () => {};
+const ABSOLUTE_URL_PATTERN = /^(?:[a-zA-Z][a-zA-Z\d+\-.]*:|\/\/)/;
 
-function create(options: FetchOptions): FetchInstance {
-  const middlewares: Middleware[] = [];
+function resolveBaseURL(base?: string, override?: string): string | undefined {
+  if (override === undefined) return base;
+  if (override === '' || !base || ABSOLUTE_URL_PATTERN.test(override)) return override;
+  return `${base.replace(/\/+$/, '')}/${override.replace(/^\/+/, '')}`;
+}
+
+function combineSignals(
+  base?: AbortSignal | AbortSignal[],
+  override?: AbortSignal | AbortSignal[],
+): AbortSignal | AbortSignal[] | undefined {
+  if (!base) return override;
+  if (!override) return base;
+  return mergeSignals([...(Array.isArray(base) ? base : [base]), ...(Array.isArray(override) ? override : [override])]);
+}
+
+function create(options: FetchOptions, initialMiddlewares: Middleware[] = []): FetchInstance {
+  const middlewares: Middleware[] = [...initialMiddlewares];
 
   let _pipeline: ((ctx: Context) => Promise<void>) | undefined;
   const _interpolate: Interpolate = {
@@ -27,16 +43,25 @@ function create(options: FetchOptions): FetchInstance {
     },
   };
 
-  const fetchHandler: Middleware = async (ctx) => {
+  const fetchHandler = async (ctx: Context): Promise<void> => {
+    if (ctx.request.bodyUsed) {
+      throw new TypeError('Cannot execute fetch with a Request whose body has already been used');
+    }
     try {
       ctx.response = await fetch(ctx.request);
     } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') {
-        throw new AbortError(ctx.request, error);
+      if (error instanceof FetchError) {
+        throw error;
+      }
+      if (
+        ctx.request.signal.aborted ||
+        (error instanceof DOMException && (error.name === 'AbortError' || error.name === 'TimeoutError'))
+      ) {
+        const cause = error instanceof Error ? error : error !== undefined ? new Error(String(error)) : undefined;
+        throw new AbortError(ctx.request, cause);
       }
       if (error instanceof TypeError) {
-        const cause = error instanceof Error ? error : undefined;
-        throw new NetworkError(ctx.request, cause, getErrorCode(error));
+        throw new NetworkError(ctx.request, error, getErrorCode(error));
       }
       throw error;
     }
@@ -44,27 +69,21 @@ function create(options: FetchOptions): FetchInstance {
 
   function pipe() {
     if (!_pipeline) {
-      if (middlewares.length === 0) {
-        _pipeline = (ctx) => fetchHandler(ctx, noopNext);
-      } else {
-        _pipeline = compose([...middlewares, fetchHandler]);
-      }
+      _pipeline = middlewares.length === 0 ? fetchHandler : compose([...middlewares, fetchHandler]);
     }
     return _pipeline;
   }
 
-  async function execute(request: Request): Promise<Response> {
-    const context: Context = {
-      request,
-      state: {},
-    };
-
+  async function execute(context: Context): Promise<Response> {
     await pipe()(context);
 
-    const response = context.response as Response;
+    const response = context.response;
+    if (!response) {
+      throw new FetchError('Middleware pipeline completed without producing a response', context.request);
+    }
 
     if (!response.ok) {
-      throw new HTTPError(`Response returned ${response.status}`, request, response);
+      throw new HTTPError(`Response returned ${response.status}`, context.request, response);
     }
 
     return response;
@@ -77,10 +96,15 @@ function create(options: FetchOptions): FetchInstance {
       path,
       method,
       headers: mergeHeaders(newOptions?.headers, options.headers),
+      signal: combineSignals(options.signal, newOptions?.signal),
     };
-    const request = buildRequest(mergedOptions, _interpolate.JSON.stringify);
+    const initialRequest = buildRequest(mergedOptions, _interpolate.JSON.stringify);
+    const context: Context = {
+      request: initialRequest,
+      state: {},
+    };
 
-    return createResponse(execute(request), _interpolate.JSON.parse, request);
+    return createResponse(execute(context), _interpolate.JSON.parse, initialRequest);
   }
 
   function createMethod(method: HttpMethod) {
@@ -88,17 +112,25 @@ function create(options: FetchOptions): FetchInstance {
   }
 
   function use(middleware: Middleware): FetchInstance {
+    if (typeof middleware !== 'function') {
+      throw new TypeError('Middleware must be a function');
+    }
     middlewares.push(middleware);
     _pipeline = undefined;
     return api;
   }
 
   function extend(opt: FetchOptions): FetchInstance {
-    const child = create({ ...options, ...opt });
-    for (const mw of middlewares) {
-      child.use(mw);
-    }
-    return child;
+    return create(
+      {
+        ...options,
+        ...opt,
+        baseURL: resolveBaseURL(options.baseURL, opt.baseURL),
+        headers: mergeHeaders(opt.headers, options.headers),
+        signal: combineSignals(options.signal, opt.signal),
+      },
+      middlewares,
+    );
   }
 
   const api = {

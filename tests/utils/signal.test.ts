@@ -36,4 +36,15 @@ describe('mergeSignals', () => {
   it('returns undefined for an empty array', () => {
     expect(mergeSignals([])).toBeUndefined();
   });
+
+  it('deduplicates identical AbortSignal references', () => {
+    const controller = new AbortController();
+    const signal = controller.signal;
+    const spy = vi.spyOn(AbortSignal, 'any');
+
+    expect(mergeSignals([signal, signal])).toBe(signal);
+    expect(spy).not.toHaveBeenCalled();
+
+    spy.mockRestore();
+  });
 });

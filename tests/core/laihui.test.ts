@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { laihui } from '../../src/core/laihui.js';
-import { AbortError, HTTPError, NetworkError } from '../../src/errors/index.js';
+import { AbortError, FetchError, HTTPError, NetworkError } from '../../src/errors/index.js';
 import type { StandardSchemaV1 } from '../../src/types/standardSchema.js';
 import { mockFetch } from '../test-utils.js';
 
@@ -264,5 +264,170 @@ describe('laihui', () => {
     mockFetch(fetch);
     const api = laihui('');
     await expect(api.get('https://example.com')).rejects.toThrow(NetworkError);
+  });
+
+  it('should allow calling laihui() without baseURL', async () => {
+    const fetch = mockFetch();
+    const api = laihui();
+
+    await api.get('https://example.com/items');
+    const request = ((fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0] as unknown[])[0] as Request;
+    expect(request.url).toBe('https://example.com/items');
+  });
+
+  it('should merge and override parent headers in extend()', async () => {
+    const fetch = mockFetch();
+    const parent = laihui('https://api.example.com').extend({
+      headers: { 'X-Base': '1', 'X-Override': 'parent' },
+    });
+    const child = parent.extend({
+      headers: { Authorization: 'Bearer admin', 'X-Override': 'child' },
+    });
+
+    await child.get('/users');
+    const request = ((fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0] as unknown[])[0] as Request;
+    expect(request.headers.get('X-Base')).toBe('1');
+    expect(request.headers.get('Authorization')).toBe('Bearer admin');
+    expect(request.headers.get('X-Override')).toBe('child');
+  });
+
+  it('should combine parent, extend(), and per-request AbortSignals', async () => {
+    const fetch = mockFetch();
+    const parentController = new AbortController();
+    const childController = new AbortController();
+    const requestController = new AbortController();
+
+    const child = laihui('https://api.example.com')
+      .extend({ signal: parentController.signal })
+      .extend({ signal: childController.signal });
+
+    await child.get('/users', { signal: requestController.signal });
+    const request = ((fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0] as unknown[])[0] as Request;
+    expect(request.signal.aborted).toBe(false);
+
+    parentController.abort();
+    expect(request.signal.aborted).toBe(true);
+
+    const requestController2 = new AbortController();
+    const child2 = laihui('https://api.example.com')
+      .extend({ signal: new AbortController().signal })
+      .extend({ signal: requestController2.signal });
+    await child2.get('/users');
+    const request2 = ((fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[1] as unknown[])[0] as Request;
+    requestController2.abort();
+    expect(request2.signal.aborted).toBe(true);
+  });
+
+  it('should throw TypeError instead of NetworkError when request body is already used', async () => {
+    const fetch = mockFetch();
+    const api = laihui('https://api.example.com').use(async (ctx, next) => {
+      await ctx.request.text();
+      await next();
+    });
+
+    const err = await api.post('/items', { body: { hello: 'world' } }).then(null, (e: unknown) => e);
+    expect(err).toBeInstanceOf(TypeError);
+    expect(err).not.toBeInstanceOf(NetworkError);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('should throw AbortError for custom abort reasons and TimeoutError DOMExceptions', async () => {
+    const customReason = new Error('user cancelled');
+    const controller = new AbortController();
+    const fetchCustom = vi.fn().mockImplementation(async () => {
+      controller.abort(customReason);
+      throw customReason;
+    });
+    mockFetch(fetchCustom);
+    const api = laihui('https://api.example.com');
+
+    const customErr = await api.get('/items', { signal: controller.signal }).then(null, (e: unknown) => e);
+    expect(customErr).toBeInstanceOf(AbortError);
+    expect((customErr as AbortError).cause).toBe(customReason);
+
+    const fetchTimeout = vi.fn().mockRejectedValue(new DOMException('timed out', 'TimeoutError'));
+    mockFetch(fetchTimeout);
+    await expect(api.get('/items')).rejects.toThrow(AbortError);
+  });
+
+  it('should throw FetchError if middleware completes without producing a response', async () => {
+    const fetch = mockFetch();
+    const api = laihui('https://api.example.com').use(async () => {
+      // intentionally short-circuit without calling next() or setting ctx.response
+    });
+
+    const err = await api.get('/items').then(null, (e: unknown) => e);
+    expect(err).toBeInstanceOf(FetchError);
+    expect((err as FetchError).message).toMatch(/without producing a response/);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('should attach post-middleware context.request to HTTPError', async () => {
+    mockFetch({ ok: false, status: 500 });
+    let updatedRequest: Request | undefined;
+    const api = laihui('https://api.example.com').use(async (ctx, next) => {
+      const headers = new Headers(ctx.request.headers);
+      headers.set('X-Trace', 'abc');
+      updatedRequest = new Request(ctx.request, { headers });
+      ctx.request = updatedRequest;
+      await next();
+    });
+
+    const err = await api.get('/items').then(null, (e: unknown) => e);
+    expect(err).toBeInstanceOf(HTTPError);
+    expect((err as HTTPError).request).toBe(updatedRequest);
+    expect((err as HTTPError).request.headers.get('X-Trace')).toBe('abc');
+  });
+
+  it('should compose relative baseURL and override with absolute or empty baseURL in extend()', async () => {
+    const fetch = mockFetch();
+    const base = laihui('https://api.example.com/');
+
+    const v1 = base.extend({ baseURL: '/v1' });
+    await v1.get('/users');
+    expect((((fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0] as unknown[])[0] as Request).url).toBe(
+      'https://api.example.com/v1/users',
+    );
+
+    const other = base.extend({ baseURL: 'https://other.example.com/api' });
+    await other.get('/users');
+    expect((((fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[1] as unknown[])[0] as Request).url).toBe(
+      'https://other.example.com/api/users',
+    );
+
+    const cleared = base.extend({ baseURL: '' });
+    await cleared.get('https://direct.example.com/ping');
+    expect((((fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[2] as unknown[])[0] as Request).url).toBe(
+      'https://direct.example.com/ping',
+    );
+  });
+
+  it('should throw TypeError when use() receives a non-function', () => {
+    const api = laihui('https://api.example.com');
+    expect(() => api.use(null as unknown as Parameters<typeof api.use>[0])).toThrow(TypeError);
+  });
+
+  it('should preserve primitive abort reason as Error cause on AbortError', async () => {
+    const controller = new AbortController();
+    const fetch = vi.fn().mockImplementation(async () => {
+      controller.abort('cancelled by user');
+      throw 'cancelled by user';
+    });
+    mockFetch(fetch);
+    const api = laihui('https://api.example.com');
+
+    const err = await api.get('/items', { signal: controller.signal }).then(null, (e: unknown) => e);
+    expect(err).toBeInstanceOf(AbortError);
+    expect((err as AbortError).cause).toBeInstanceOf(Error);
+    expect((err as AbortError).cause?.message).toBe('cancelled by user');
+  });
+
+  it('should rethrow FetchError directly in fetchHandler without wrapping', async () => {
+    const original = new FetchError('custom fetch error', new Request('https://api.example.com/items'));
+    const fetch = vi.fn().mockRejectedValue(original);
+    mockFetch(fetch);
+    const api = laihui('https://api.example.com');
+
+    await expect(api.get('/items')).rejects.toBe(original);
   });
 });
