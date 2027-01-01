@@ -378,4 +378,56 @@ describe('laihui', () => {
     expect((err as HTTPError).request).toBe(updatedRequest);
     expect((err as HTTPError).request.headers.get('X-Trace')).toBe('abc');
   });
+
+  it('should compose relative baseURL and override with absolute or empty baseURL in extend()', async () => {
+    const fetch = mockFetch();
+    const base = laihui('https://api.example.com/');
+
+    const v1 = base.extend({ baseURL: '/v1' });
+    await v1.get('/users');
+    expect((((fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0] as unknown[])[0] as Request).url).toBe(
+      'https://api.example.com/v1/users',
+    );
+
+    const other = base.extend({ baseURL: 'https://other.example.com/api' });
+    await other.get('/users');
+    expect((((fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[1] as unknown[])[0] as Request).url).toBe(
+      'https://other.example.com/api/users',
+    );
+
+    const cleared = base.extend({ baseURL: '' });
+    await cleared.get('https://direct.example.com/ping');
+    expect((((fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[2] as unknown[])[0] as Request).url).toBe(
+      'https://direct.example.com/ping',
+    );
+  });
+
+  it('should throw TypeError when use() receives a non-function', () => {
+    const api = laihui('https://api.example.com');
+    expect(() => api.use(null as unknown as Parameters<typeof api.use>[0])).toThrow(TypeError);
+  });
+
+  it('should preserve primitive abort reason as Error cause on AbortError', async () => {
+    const controller = new AbortController();
+    const fetch = vi.fn().mockImplementation(async () => {
+      controller.abort('cancelled by user');
+      throw 'cancelled by user';
+    });
+    mockFetch(fetch);
+    const api = laihui('https://api.example.com');
+
+    const err = await api.get('/items', { signal: controller.signal }).then(null, (e: unknown) => e);
+    expect(err).toBeInstanceOf(AbortError);
+    expect((err as AbortError).cause).toBeInstanceOf(Error);
+    expect((err as AbortError).cause?.message).toBe('cancelled by user');
+  });
+
+  it('should rethrow FetchError directly in fetchHandler without wrapping', async () => {
+    const original = new FetchError('custom fetch error', new Request('https://api.example.com/items'));
+    const fetch = vi.fn().mockRejectedValue(original);
+    mockFetch(fetch);
+    const api = laihui('https://api.example.com');
+
+    await expect(api.get('/items')).rejects.toBe(original);
+  });
 });

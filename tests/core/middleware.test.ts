@@ -114,4 +114,14 @@ describe('compose', () => {
     await compose(middleware)(createContext());
     expect(order).toEqual(['throw', 'caught']);
   });
+
+  it('should convert synchronous throws into rejected promises', async () => {
+    const middleware = [
+      () => {
+        throw new Error('sync boom');
+      },
+    ];
+
+    await expect(compose(middleware)(createContext())).rejects.toThrow('sync boom');
+  });
 });
